@@ -54,6 +54,13 @@ search:
   path: /search.json
   placeholder: 搜索文章、标签、分类…
 
+# 渐进式加载：标签/分类页文章数超过 min 时，先渲染前半部分，
+# 切换完成后再静默拉取剩余文章；正文超过 post_min 字符时同理拆分。
+progressive:
+  enable: true
+  min: 12
+  post_min: 16000
+
 features:
   swup: true
   preload: true

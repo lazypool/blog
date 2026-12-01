@@ -718,7 +718,7 @@ body.sidebar-hidden .main {
 /* -- swup page transition ------------------------------------------------ */
 
 html.is-changing .transition-main {
-  transition: opacity 0.2s var(--ease);
+  transition: opacity 0.1s var(--ease);
   will-change: opacity;
 }
 

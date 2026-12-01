@@ -1243,6 +1243,95 @@
   }
 
   /* ------------------------------------------------------------------ *
+   * Progressive content: silently load the deferred half
+   * ------------------------------------------------------------------ */
+
+  function loadDeferredList(list) {
+    const url = list.getAttribute('data-deferred');
+    if (!url || list.dataset.deferredLoading === 'true') return;
+
+    list.dataset.deferredLoading = 'true';
+
+    fetch(url, { credentials: 'same-origin' })
+      .then((response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return response.text();
+      })
+      .then((html) => {
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const cards = $$('.post-card', doc);
+        if (!cards.length || !list.isConnected) return;
+        cards.forEach((card) => {
+          card.classList.add('is-appended');
+          list.appendChild(card);
+        });
+        list.removeAttribute('data-deferred');
+        updatePostCovers();
+        scheduleCoverPreload();
+      })
+      .catch((error) => {
+        console.warn('[tidepool] deferred list failed:', error);
+      })
+      .finally(() => {
+        delete list.dataset.deferredLoading;
+      });
+  }
+
+  function initProgressiveList() {
+    const lists = $$('.post-list[data-deferred]');
+    if (!lists.length) return;
+    const run = () => lists.forEach(loadDeferredList);
+    if ('requestIdleCallback' in window) {
+      window.requestIdleCallback(run, { timeout: 1500 });
+    } else {
+      window.setTimeout(run, 120);
+    }
+  }
+
+  function loadDeferredArticle(prose) {
+    const url = prose.getAttribute('data-deferred');
+    if (!url || prose.dataset.deferredLoading === 'true') return;
+
+    prose.dataset.deferredLoading = 'true';
+
+    fetch(url, { credentials: 'same-origin' })
+      .then((response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return response.text();
+      })
+      .then((html) => {
+        if (!prose.isConnected) return;
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const fragment = document.createDocumentFragment();
+        Array.from(doc.body.childNodes).forEach((node) => fragment.appendChild(node));
+        prose.appendChild(fragment);
+        prose.removeAttribute('data-deferred');
+
+        scheduleMath(prose);
+        initCodeCopy(prose);
+        initImages(prose);
+        initToc();
+        updateProgress();
+      })
+      .catch((error) => {
+        console.warn('[tidepool] deferred article failed:', error);
+      })
+      .finally(() => {
+        delete prose.dataset.deferredLoading;
+      });
+  }
+
+  function initProgressiveArticle() {
+    const prose = $('.prose[data-deferred]');
+    if (!prose) return;
+    if ('requestIdleCallback' in window) {
+      window.requestIdleCallback(() => loadDeferredArticle(prose), { timeout: 1500 });
+    } else {
+      window.setTimeout(() => loadDeferredArticle(prose), 120);
+    }
+  }
+
+  /* ------------------------------------------------------------------ *
    * TOC + heading anchors
    * ------------------------------------------------------------------ */
 
@@ -1395,10 +1484,10 @@
    * Code copy
    * ------------------------------------------------------------------ */
 
-  function initCodeCopy() {
+  function initCodeCopy(scope) {
     if (body.dataset.codeCopy !== 'true') return;
 
-    $$('.highlight').forEach((figure) => {
+    $$('.highlight', scope || document).forEach((figure) => {
       $('.code-copy', figure)?.remove();
       $('.code-lang', figure)?.remove();
 
@@ -1475,11 +1564,11 @@
     });
   }
 
-  function initImages() {
+  function initImages(scope) {
     if (body.dataset.imageZoom !== 'true') return;
     ensureLightbox();
 
-    $$('[data-article] img').forEach((image) => {
+    $$(scope ? 'img' : '[data-article] img', scope || document).forEach((image) => {
       if (!image.hasAttribute('loading')) image.setAttribute('loading', 'lazy');
       if (!image.hasAttribute('decoding')) image.setAttribute('decoding', 'async');
 
@@ -1506,21 +1595,21 @@
 
   let mathRetries = 0;
 
-  function initMath() {
+  function initMath(scope) {
     if (body.dataset.math !== 'true') return;
-    const scope = $('#swup');
-    if (!scope) return;
+    const target = scope || $('#swup');
+    if (!target) return;
 
     if (typeof window.renderMathInElement !== 'function') {
       if (mathRetries < 20) {
         mathRetries += 1;
-        window.setTimeout(initMath, 150);
+        window.setTimeout(() => initMath(target), 150);
       }
       return;
     }
 
     try {
-      window.renderMathInElement(scope, {
+      window.renderMathInElement(target, {
         delimiters: [
           { left: '$$', right: '$$', display: true },
           { left: '$', right: '$', display: false },
@@ -1534,6 +1623,15 @@
       });
     } catch (error) {
       console.warn('[tidepool] math render failed:', error);
+    }
+  }
+
+  function scheduleMath(scope) {
+    const run = () => initMath(scope);
+    if ('requestIdleCallback' in window) {
+      window.requestIdleCallback(run, { timeout: 600 });
+    } else {
+      window.setTimeout(run, 0);
     }
   }
 
@@ -1685,6 +1783,18 @@
    * Swup
    * ------------------------------------------------------------------ */
 
+  function swupResolveUrl(url) {
+    return String(url || '')
+      .replace(/index\.swup\.html$/, '')
+      .replace(/index\.html$/, '');
+  }
+
+  function swupPartialUrl(url) {
+    let base = String(url || '').replace(/index\.html$/, '');
+    if (base && !base.endsWith('/')) base += '/';
+    return `${base}index.swup.html`;
+  }
+
   function initSwup() {
     if (body.dataset.swup !== 'true' || typeof window.Swup !== 'function') return;
 
@@ -1699,10 +1809,15 @@
     const swup = new window.Swup({
       containers: ['#swup'],
       plugins,
-      cache: true
+      cache: true,
+      resolveUrl: swupResolveUrl
     });
 
     window.__tideSwup = swup;
+
+    swup.hooks.on('fetch:request', (visit, args) => {
+      args.url = swupPartialUrl(args.url);
+    }, { before: true });
 
     swup.hooks.on('visit:start', () => {
       closeSearch();
@@ -1761,11 +1876,13 @@
     initActiveNav();
     initReveal();
     initInfiniteList();
+    initProgressiveList();
+    initProgressiveArticle();
     initToc();
     initCodeCopy();
     initImages();
     initGithubHeatmap();
-    initMath();
+    scheduleMath();
     updatePostCovers();
     scheduleCoverPreload();
     preloadAdjacentPosts();

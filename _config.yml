@@ -91,6 +91,11 @@ archive_generator:
 default_category: uncategorized
 category_map:
 tag_map:
+# 标签/分类页关闭分页：由主题的渐进式加载（先前半部分、再静默加载剩余）接管
+tag_generator:
+  per_page: 0
+category_generator:
+  per_page: 0
 
 # Metadata elements
 ## https://developer.mozilla.org/en-US/docs/Web/HTML/Element/meta

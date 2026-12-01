@@ -1,5 +1,7 @@
 <%
   const posts = page.posts ? page.posts.toArray() : [];
+  const split = tide_list_split(page.posts, page.path);
+  const visible = split ? split.head : posts;
   const categoryName = page.category || '分类';
   const categoryChain = tide_category_chain(page.path, categoryName, site.categories);
 %>
@@ -26,8 +28,8 @@
     <div class="archive-summary"><span><strong><%= posts.length %></strong> 篇文章</span></div>
   </header>
 
-  <div class="post-list" data-next="<%= page.next_link ? url_for(page.next_link) : '' %>">
-    <% posts.forEach(function (post, i) { %>
+  <div class="post-list" data-next="<%= page.next_link ? url_for(page.next_link) : '' %>"<% if (split) { %> data-deferred="<%- split.url %>"<% } %>>
+    <% visible.forEach(function (post, i) { %>
       <%- partial('_partials/post-card', { post: post, index: i }) %>
     <% }); %>
   </div>

@@ -1,5 +1,7 @@
 <%
   const article = tide_article(page.content);
+  const articleSplit = tide_article_split(page.content, page.path);
+  const articleVisible = articleSplit ? tide_article(articleSplit.head) : article;
   const cats = page.categories ? page.categories.toArray() : [];
   const tags = page.tags ? page.tags.toArray() : [];
   const reading = tide_reading(page.content);
@@ -61,8 +63,8 @@
       </div>
     <% } %>
     <div class="post-content card">
-      <div class="prose" data-article>
-        <%- article %>
+      <div class="prose" data-article<% if (articleSplit) { %> data-deferred="<%- articleSplit.url %>"<% } %>>
+        <%- articleVisible %>
       </div>
     </div>
 

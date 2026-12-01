@@ -1,0 +1,9 @@
+---
+layout: false
+---
+<%
+  const posts = page.posts || [];
+%>
+<% posts.forEach(function (post, i) { %>
+  <%- partial('_partials/post-card', { post: post, index: i }) %>
+<% }); %>
