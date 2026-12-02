@@ -60,22 +60,48 @@ hexo.extend.helper.register('tide_list_split', function (posts, basePath) {
 // Article bodies
 // ---------------------------------------------------------------------------
 
-// Split rendered HTML into two well-formed fragments at a block boundary near
-// the midpoint. Splitting right after a closing block tag keeps both halves
-// self-contained, so math, code fences and tables are never cut in two.
+// Split rendered HTML into two well-formed fragments at a top-level block
+// boundary near the midpoint. Splitting right after a closing block tag that
+// also empties the element stack keeps both halves self-contained, so math,
+// code fences and tables are never cut in two. Tags that only close inside a
+// `<figure>` wrapper (e.g. `</pre>` / `</table>`) are not valid boundaries:
+// splitting there would leave `<figure>` open and break the surrounding page.
+const VOID_ELEMENTS = new Set([
+  'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input',
+  'link', 'meta', 'param', 'source', 'track', 'wbr'
+]);
+
+const BLOCK_CLOSE = new Set([
+  'p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'pre', 'figure',
+  'blockquote', 'table', 'ul', 'ol'
+]);
+
+const TAG_RE = /<\/?([a-zA-Z][a-zA-Z0-9-]*)(?:\s[^<>]*?)?\/?>/g;
+
 function splitHtml(html) {
   const target = Math.floor(html.length / 2);
-  const closeBlock = /<\/(?:p|h[1-6]|pre|figure|blockquote|table|ul|ol)\s*>/g;
+  const stack = [];
 
   let boundary = -1;
   let bestDistance = Infinity;
   let match;
-  while ((match = closeBlock.exec(html))) {
-    const end = match.index + match[0].length;
-    const distance = Math.abs(end - target);
-    if (distance < bestDistance) {
-      bestDistance = distance;
-      boundary = end;
+  while ((match = TAG_RE.exec(html))) {
+    const token = match[0];
+    const name = match[1].toLowerCase();
+
+    if (token[1] === '/') {
+      const idx = stack.lastIndexOf(name);
+      if (idx !== -1) stack.length = idx;
+      if (BLOCK_CLOSE.has(name) && stack.length === 0) {
+        const end = match.index + token.length;
+        const distance = Math.abs(end - target);
+        if (distance < bestDistance) {
+          bestDistance = distance;
+          boundary = end;
+        }
+      }
+    } else if (!token.endsWith('/>') && !VOID_ELEMENTS.has(name)) {
+      stack.push(name);
     }
   }
 
