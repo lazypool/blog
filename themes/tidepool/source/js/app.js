@@ -19,7 +19,6 @@
   const ICONS = {
     sun: '<svg class="icon" aria-hidden="true"><use href="#i-sun"></use></svg>',
     moon: '<svg class="icon" aria-hidden="true"><use href="#i-moon"></use></svg>',
-    monitor: '<svg class="icon" aria-hidden="true"><use href="#i-monitor"></use></svg>',
     copy: '<svg class="icon" aria-hidden="true"><use href="#i-copy"></use></svg>',
     check: '<svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>',
     close: '<svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>',
@@ -49,21 +48,12 @@
    * Theme mode
    * ------------------------------------------------------------------ */
 
-  const THEME_ORDER = ['auto', 'light', 'dark'];
-
-  function storedTheme() {
-    const value = localStorage.getItem('tide-theme');
-    return THEME_ORDER.includes(value) ? value : 'auto';
-  }
-
-  function resolveDark(theme) {
-    return theme === 'dark' || (theme === 'auto' && mqDark.matches);
+  function resolveDark() {
+    return mqDark.matches;
   }
 
   function themeIcon(theme) {
-    if (theme === 'dark') return ICONS.sun;
-    if (theme === 'light') return ICONS.moon;
-    return ICONS.monitor;
+    return theme === 'dark' ? ICONS.sun : ICONS.moon;
   }
 
   const coverPreloads = new Map();
@@ -108,34 +98,30 @@
 
   function applyTheme(theme) {
     root.dataset.theme = theme;
-    root.classList.toggle('dark', resolveDark(theme));
-    root.style.colorScheme = resolveDark(theme) ? 'dark' : 'light';
+    root.classList.toggle('dark', theme === 'dark');
+    root.style.colorScheme = theme === 'dark' ? 'dark' : 'light';
     updatePostCovers();
     scheduleCoverPreload();
     $$('[data-theme-icon]').forEach((node) => {
       node.innerHTML = themeIcon(theme);
     });
     $$('[data-theme-toggle]').forEach((button) => {
-      const label = theme === 'auto' ? '跟随系统' : theme === 'dark' ? '深色模式' : '浅色模式';
+      const label = theme === 'dark' ? '深色模式' : '浅色模式';
       button.setAttribute('aria-label', `切换明暗模式（当前：${label}）`);
       button.setAttribute('title', `切换明暗模式（当前：${label}）`);
     });
   }
 
   function initTheme() {
-    applyTheme(storedTheme());
+    applyTheme(resolveDark() ? 'dark' : 'light');
     $$('[data-theme-toggle]').forEach((button) => {
       button.addEventListener('click', () => {
-        const next = THEME_ORDER[(THEME_ORDER.indexOf(storedTheme()) + 1) % THEME_ORDER.length];
-        localStorage.setItem('tide-theme', next);
-        applyTheme(next);
+        applyTheme(root.classList.contains('dark') ? 'light' : 'dark');
       });
       button.addEventListener('pointerenter', preloadPostCovers, { passive: true });
       button.addEventListener('focus', preloadPostCovers);
     });
-    const onSchemeChange = () => {
-      if (storedTheme() === 'auto') applyTheme('auto');
-    };
+    const onSchemeChange = () => applyTheme(resolveDark() ? 'dark' : 'light');
     if (mqDark.addEventListener) mqDark.addEventListener('change', onSchemeChange);
     else if (mqDark.addListener) mqDark.addListener(onSchemeChange);
   }

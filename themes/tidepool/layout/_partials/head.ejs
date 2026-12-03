@@ -79,10 +79,9 @@
   (function () {
     var root = document.documentElement;
     root.classList.remove('no-js');
-    var saved = localStorage.getItem('tide-theme') || 'auto';
-    var dark = saved === 'dark' || (saved === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    var dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
     root.classList.toggle('dark', dark);
-    root.dataset.theme = saved;
+    root.dataset.theme = dark ? 'dark' : 'light';
     root.style.colorScheme = dark ? 'dark' : 'light';
     root.dataset.palette = localStorage.getItem('tide-palette') || '<%= themeDefault %>';
   })();
