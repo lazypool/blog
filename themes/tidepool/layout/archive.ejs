@@ -3,36 +3,41 @@
   const spans = ((theme.archive && theme.archive.spans) || []).map(function (span) {
     return {
       years: (span.years || []).map(String).sort().reverse(),
-      image: String(span.image || ''),
       note: [].concat(span.note || []).map(String)
     };
   });
-  const groups = [];
   const years = [];
+  const groups = [];
   posts.forEach(function (post) {
     const year = String(post.date.year());
     if (years.indexOf(year) === -1) years.push(year);
-    const span = spans.find(function (item) { return item.years.indexOf(year) !== -1; });
-    const key = span ? span.years.join('-') : year;
-    let group = groups.find(function (item) { return item.key === key; });
+    let group = groups.find(function (item) { return item.year === year; });
     if (!group) {
-      const spanYears = span ? span.years : [year];
-      const last = spanYears[spanYears.length - 1];
-      const first = spanYears[0];
       group = {
-        key: key,
-        label: spanYears.length > 1 ? last + ' – ' + first : year,
-        navYears: spanYears.slice().reverse(),
-        mark: spanYears.length > 1 ? last.slice(-2) + '–' + first.slice(-2) : year,
-        note: span ? span.note : [],
-        image: span ? span.image : '',
-        strips: spanYears.map(function (y) { return { year: y, months: Array(12).fill(0) }; }),
-        posts: []
+        year: year,
+        months: Array(12).fill(0),
+        posts: [],
+        note: [],
+        stackCover: false,
+        stackCovered: false
       };
       groups.push(group);
     }
-    group.strips.find(function (strip) { return strip.year === year; }).months[post.date.month()] += 1;
+    group.months[post.date.month()] += 1;
     group.posts.push(post);
+  });
+  spans.forEach(function (span) {
+    const oldest = span.years[span.years.length - 1];
+    const last = groups.find(function (group) { return group.year === oldest; });
+    if (last) last.note = span.note;
+    for (let i = 0; i < span.years.length - 1; i += 1) {
+      const newer = span.years[i];
+      const older = span.years[i + 1];
+      const newerGroup = groups.find(function (group) { return group.year === newer; });
+      const olderGroup = groups.find(function (group) { return group.year === older; });
+      if (newerGroup) newerGroup.stackCovered = true;
+      if (olderGroup) olderGroup.stackCover = true;
+    }
   });
   const heatLevel = function (n) { return n === 0 ? 0 : n === 1 ? 1 : n === 2 ? 2 : n <= 4 ? 3 : 4; };
 %>
@@ -48,34 +53,27 @@
     </div>
     <nav class="year-nav" aria-label="按年份跳转">
       <% groups.forEach(function (group) { %>
-        <% group.navYears.forEach(function (y) { %>
-          <a href="#year-<%= group.key %>"><%= y %></a>
-        <% }); %>
+        <a href="#year-<%= group.year %>"><%= group.year %></a>
       <% }); %>
     </nav>
   </header>
 
   <div class="archive-list">
     <% groups.forEach(function (group) { %>
-      <section class="archive-year<%= group.strips.length > 1 ? ' is-span' : '' %>" id="year-<%= group.key %>" data-reveal>
-        <span class="archive-year-mark" aria-hidden="true"><%= group.mark %></span>
+      <section class="archive-year<%= group.stackCover ? ' stack-cover' : '' %><%= group.stackCovered ? ' stack-covered' : '' %>" id="year-<%= group.year %>" data-reveal>
+        <span class="archive-year-mark" aria-hidden="true"><%= group.year %></span>
         <header class="archive-year-head">
-          <h2><%= group.label %></h2>
+          <h2><%= group.year %></h2>
           <span><%= group.posts.length %> 篇</span>
         </header>
-        <% group.strips.forEach(function (strip) { %>
-          <ol class="archive-months" aria-label="<%= strip.year %> 年每月文章数">
-            <% if (group.strips.length > 1) { %>
-              <li class="archive-months-year" aria-hidden="true"><%= strip.year %></li>
-            <% } %>
-            <% strip.months.forEach(function (count, i) { %>
-              <li class="level-<%= heatLevel(count) %>" title="<%= strip.year %> 年 <%= i + 1 %> 月 · <%= count %> 篇">
-                <span class="archive-month-bar"></span>
-                <span class="archive-month-label"><%= i + 1 %></span>
-              </li>
-            <% }); %>
-          </ol>
-        <% }); %>
+        <ol class="archive-months" aria-label="<%= group.year %> 年每月文章数">
+          <% group.months.forEach(function (count, i) { %>
+            <li class="level-<%= heatLevel(count) %>" title="<%= group.year %> 年 <%= i + 1 %> 月 · <%= count %> 篇">
+              <span class="archive-month-bar"></span>
+              <span class="archive-month-label"><%= i + 1 %></span>
+            </li>
+          <% }); %>
+        </ol>
         <ol class="archive-items">
           <% group.posts.forEach(function (post) { %>
             <% const cats = post.categories ? post.categories.toArray() : []; const cat = cats.length ? cats[cats.length - 1] : null; %>
@@ -89,11 +87,6 @@
             </li>
           <% }); %>
         </ol>
-        <% if (group.image) { %>
-          <figure class="archive-image">
-            <img src="<%- url_for(group.image) %>" alt="" loading="lazy" decoding="async">
-          </figure>
-        <% } %>
         <% if (group.note.length) { %>
           <aside class="archive-note">
             <% group.note.forEach(function (paragraph) { %>

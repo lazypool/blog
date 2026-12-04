@@ -39,7 +39,8 @@ home:
   title: ''
   albums: 1
 
-# Merge several years into one archive card; each note item is a paragraph.
+# Stack several years as overlapping archive cards; each note item is a
+# paragraph, rendered on the bottom-most card of the group.
 # archive:
 #   spans:
 #     - years: [2023, 2024]

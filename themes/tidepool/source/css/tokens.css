@@ -22,6 +22,7 @@
   --edge-offset: max(0rem, calc((100vw - var(--page-width)) / 2));
   --container-pad: clamp(1rem, 3vw, 2rem);
   --nav-height: 4.25rem;
+  --archive-stack-overlap: 1.25rem;
 
   --radius-xs: 8px;
   --radius-sm: 12px;

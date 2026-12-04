@@ -589,6 +589,19 @@ html.dark .hero-stat {
   box-shadow: var(--shadow-xs);
 }
 
+.archive-year.stack-covered {
+  padding-bottom: 3rem;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.archive-year.stack-cover {
+  z-index: 1;
+  /* the list's 1rem gap sits on top of the negative margin, so add it back */
+  margin-top: calc((var(--archive-stack-overlap) + 1rem) * -1);
+  box-shadow: var(--shadow-sm);
+}
+
 .archive-year-mark {
   position: absolute;
   top: -0.9rem;
@@ -634,22 +647,6 @@ html.dark .hero-stat {
   grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: 0.3rem;
   padding: 0.7rem 0.6rem 0.35rem;
-}
-
-.archive-year.is-span .archive-months {
-  grid-template-columns: 2.4rem repeat(12, minmax(0, 1fr));
-}
-
-.archive-year.is-span .archive-months + .archive-months {
-  padding-top: 0.1rem;
-}
-
-.archive-months-year {
-  justify-content: flex-start;
-  color: var(--text-mute);
-  font-family: var(--font-mono);
-  font-size: 0.6rem;
-  line-height: 0.6rem;
 }
 
 .archive-months li {
@@ -755,18 +752,6 @@ html.dark .hero-stat {
 
 .archive-cat:hover {
   color: var(--primary);
-}
-
-.archive-image {
-  display: flex;
-  justify-content: center;
-  margin: 0.9rem 0.6rem 0;
-}
-
-.archive-image img {
-  max-width: min(100%, 20rem);
-  height: auto;
-  border-radius: var(--radius-md);
 }
 
 .archive-note {
