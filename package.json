@@ -45,7 +45,7 @@
     "katex": "^0.19.1",
     "markdownlint-cli2": "^0.24.1",
     "prettier": "^3.10.1",
-    "ssh2-sftp-client": "^12.1.1"
+    "ssh2-sftp-client": "^13.0.1"
   },
   "prettier": {
     "printWidth": 100,
