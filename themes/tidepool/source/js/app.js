@@ -3,7 +3,7 @@
  *
  * One small runtime for the whole theme: theming, palette, navigation, search,
  * Swup page transitions and the per-page enhancers (TOC, code copy, math,
- * lightbox, reveal, progress). Everything here is vanilla ES2019+.
+ * mermaid, lightbox, reveal, progress). Everything here is vanilla ES2019+.
  */
 
 (function () {
@@ -1294,6 +1294,7 @@
         prose.removeAttribute('data-deferred');
 
         scheduleMath(prose);
+        scheduleMermaid(prose);
         initCodeCopy(prose);
         initImages(prose);
         initToc();
@@ -1622,6 +1623,75 @@
   }
 
   /* ------------------------------------------------------------------ *
+   * Mermaid
+   * ------------------------------------------------------------------ */
+
+  let mermaidReady = false;
+  let mermaidTheme = '';
+  let mermaidRetries = 0;
+
+  function configureMermaid(theme) {
+    if (mermaidReady && mermaidTheme === theme) return;
+    window.mermaid.initialize({
+      startOnLoad: false,
+      securityLevel: 'strict',
+      theme,
+      fontFamily: 'ui-sans-serif, system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif'
+    });
+    mermaidReady = true;
+    mermaidTheme = theme;
+  }
+
+  // Stop Mermaid from auto-rendering on the window `load` event: rendering is
+  // driven by initMermaid after each page transition. Must run synchronously
+  // (in boot) before `load`, or Mermaid would paint with its default theme.
+  function disableMermaidAutoRender() {
+    if (typeof window.mermaid !== 'object' || typeof window.mermaid.initialize !== 'function') return;
+    try {
+      configureMermaid(root.classList.contains('dark') ? 'dark' : 'default');
+    } catch (error) {
+      console.warn('[tidepool] mermaid init failed:', error);
+    }
+  }
+
+  function initMermaid(scope) {
+    if (body.dataset.mermaid !== 'true') return;
+    const target = scope || $('#swup');
+    if (!target) return;
+
+    if (typeof window.mermaid !== 'object' || typeof window.mermaid.run !== 'function') {
+      if (mermaidRetries < 40) {
+        mermaidRetries += 1;
+        window.setTimeout(() => initMermaid(target), 150);
+      }
+      return;
+    }
+
+    try {
+      configureMermaid(root.classList.contains('dark') ? 'dark' : 'default');
+    } catch (error) {
+      console.warn('[tidepool] mermaid init failed:', error);
+      return;
+    }
+
+    const nodes = $$('.mermaid', target);
+    if (!nodes.length) return;
+
+    window.mermaid
+      .run({ nodes, suppressErrors: true })
+      .catch((error) => console.warn('[tidepool] mermaid render failed:', error));
+  }
+
+  function scheduleMermaid(scope) {
+    const run = () => initMermaid(scope);
+    if ('requestIdleCallback' in window) {
+      window.requestIdleCallback(run, { timeout: 600 });
+    } else {
+      window.setTimeout(run, 0);
+    }
+  }
+
+  /* ------------------------------------------------------------------ *
    * Scroll-driven UI
    * ------------------------------------------------------------------ */
 
@@ -1869,6 +1939,7 @@
     initImages();
     initGithubHeatmap();
     scheduleMath();
+    scheduleMermaid();
     updatePostCovers();
     scheduleCoverPreload();
     preloadAdjacentPosts();
@@ -1878,6 +1949,7 @@
   function boot() {
     if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual';
     initTheme();
+    disableMermaidAutoRender();
     initPalette();
     initMenu();
     initFriends();

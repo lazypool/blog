@@ -19,6 +19,7 @@ function plainText(html) {
     String(html)
       .replace(/<figure[\s\S]*?<\/figure>/gi, ' ')
       .replace(/<(pre|code)[\s\S]*?<\/\1>/gi, ' ')
+      .replace(/<div[^>]*class="[^"]*mermaid[^"]*"[^>]*>[\s\S]*?<\/div>/gi, ' ')
       .replace(/<img\b[^>]*>/gi, ' ')
       .replace(/<[^>]+>/g, ' ')
   )

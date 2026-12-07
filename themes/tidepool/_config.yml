@@ -79,6 +79,10 @@ math:
   enable: true
   engine: katex
 
+mermaid:
+  enable: true
+  engine: mermaid
+
 palette:
   default: tide
 

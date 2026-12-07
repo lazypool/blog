@@ -17,6 +17,7 @@ function plain(html) {
       String(html || '')
         .replace(/<figure class="highlight[\s\S]*?<\/figure>/gi, ' ')
         .replace(/<pre[\s\S]*?<\/pre>/gi, ' ')
+        .replace(/<div[^>]*class="[^"]*mermaid[^"]*"[^>]*>[\s\S]*?<\/div>/gi, ' ')
     )
   )
     .replace(/\s+/g, ' ')

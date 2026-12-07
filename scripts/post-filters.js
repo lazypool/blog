@@ -13,6 +13,8 @@
  *      rules of CSS Text Module Level 3.
  *   3. math-underscore (before_post_render) — escape "_" inside inline and
  *      display math so Markdown does not read it as emphasis before KaTeX.
+ *   4. mermaid-fences (before_post_render) — turn fenced ```mermaid blocks
+ *      into <div class="mermaid">…</div> raw HTML for client-side Mermaid.
  */
 
 'use strict';
@@ -234,3 +236,38 @@ hexo.extend.filter.register('before_post_render', function (data) {
   );
   return data;
 });
+
+// ---------------------------------------------------------------------------
+// 4. Mermaid fences
+// ---------------------------------------------------------------------------
+
+// Turn fenced ```mermaid blocks into a single-line <div class="mermaid"> raw
+// HTML block before the backtick code-block filter (priority 10) would turn
+// them into highlighted plaintext. Hexo runs lower-priority filters first, so
+// priority 1 lands ahead of the built-in code-block handling. Newlines are
+// encoded as &#10; so the CJK soft-break filter does not merge the diagram
+// source into one line; Mermaid reads the div's innerHTML and entity-decodes
+// it back at render time.
+hexo.extend.filter.register(
+  'before_post_render',
+  function (data) {
+    const mermaid = hexo.theme.config.mermaid || {};
+    if (mermaid.enable === false) return data;
+
+    const escapeHtml = (text) =>
+      String(text).replace(/[&<>"]/g, (char) => {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[char];
+      });
+
+    data.content = data.content.replace(
+      /^```mermaid[ \t]*\n([\s\S]*?)^```[ \t]*$/gm,
+      (match, source) => {
+        const body = escapeHtml(source.replace(/\s*$/, '')).replace(/\n/g, '&#10;');
+        return `<div class="mermaid">${body}</div>`;
+      }
+    );
+
+    return data;
+  },
+  1
+);

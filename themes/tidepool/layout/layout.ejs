@@ -1,6 +1,7 @@
 <%
   const features = theme.features || {};
   const math = theme.math || {};
+  const mermaid = theme.mermaid || {};
   const bool = (value) => (value === false ? 'false' : 'true');
   const pageType = page.archive ? 'archive' : page.category ? 'category' : page.tag ? 'tag' : (page.layout || 'index');
 %>
@@ -23,6 +24,7 @@
   data-reading-time="<%= bool(features.reading_time) %>"
   data-back-to-top="<%= bool(features.back_to_top) %>"
   data-math="<%= bool(math.enable) %>"
+  data-mermaid="<%= bool(mermaid.enable) %>"
   data-category-dir="<%= config.category_dir || 'categories' %>"
   data-tag-dir="<%= config.tag_dir || 'tags' %>"
 >

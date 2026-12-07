@@ -1,6 +1,7 @@
 <%
   const features = theme.features || {};
   const math = theme.math || {};
+  const mermaid = theme.mermaid || {};
 %>
 <% if (features.swup !== false) { %>
   <script defer src="<%- url_for('/js/vendor/swup.min.js') %>"></script>
@@ -10,5 +11,8 @@
 <% if (math.enable !== false) { %>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<% } %>
+<% if (mermaid.enable !== false) { %>
+  <script defer src="https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.min.js"></script>
 <% } %>
 <script defer src="<%- url_for('/js/app.js') %>"></script>

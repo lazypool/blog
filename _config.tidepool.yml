@@ -102,6 +102,11 @@ math:
   enable: true
   engine: katex
 
+# 流程图 / 图表（Mermaid 客户端渲染，正文中用 ```mermaid 代码块书写）
+mermaid:
+  enable: true
+  engine: mermaid
+
 # 配色方案默认值：tide | abyss | coral | kelp
 palette:
   default: tide

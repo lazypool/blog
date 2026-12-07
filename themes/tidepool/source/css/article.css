@@ -489,6 +489,38 @@
   padding: 0 0.2em;
 }
 
+/* -- mermaid ------------------------------------------------------------- */
+
+.prose .mermaid {
+  margin: 1.8em 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--primary) var(--primary-faint);
+  -webkit-overflow-scrolling: touch;
+}
+
+.prose .mermaid svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+}
+
+.prose .mermaid::-webkit-scrollbar {
+  height: 7px;
+}
+
+.prose .mermaid::-webkit-scrollbar-track {
+  background: var(--primary-faint);
+  border-radius: 999px;
+}
+
+.prose .mermaid::-webkit-scrollbar-thumb {
+  background: var(--primary);
+  border-radius: 999px;
+}
+
 /* -- misc ---------------------------------------------------------------- */
 
 .prose kbd {
