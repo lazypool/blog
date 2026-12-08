@@ -102,6 +102,7 @@
     root.style.colorScheme = theme === 'dark' ? 'dark' : 'light';
     updatePostCovers();
     scheduleCoverPreload();
+    refreshMermaid();
     $$('[data-theme-icon]').forEach((node) => {
       node.innerHTML = themeIcon(theme);
     });
@@ -136,6 +137,7 @@
     const palette = PALETTES.includes(id) ? id : 'tide';
     root.dataset.palette = palette;
     localStorage.setItem('tide-palette', palette);
+    refreshMermaid();
     $$('.palette-item[data-palette]').forEach((button) => {
       button.classList.toggle('is-active', button.dataset.palette === palette);
     });
@@ -1626,20 +1628,150 @@
    * Mermaid
    * ------------------------------------------------------------------ */
 
-  let mermaidReady = false;
-  let mermaidTheme = '';
   let mermaidRetries = 0;
+  let mermaidPixel = null;
+  const mermaidSources = new WeakMap();
 
-  function configureMermaid(theme) {
-    if (mermaidReady && mermaidTheme === theme) return;
+  // Resolve any CSS colour (oklch, hex, rgb, hsl, named, …) to a concrete
+  // `#rrggbb` so Mermaid's own colour pipeline — which derives borders, text
+  // and the pie palette from these — can parse it. A single-pixel canvas
+  // rasterises the colour into sRGB bytes, covering every format the browser
+  // supports without a colour library.
+  function resolveColor(value) {
+    if (!value || value === 'transparent') return 'transparent';
+    if (/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(value)) return value;
+    if (!mermaidPixel) {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 1;
+      mermaidPixel = canvas.getContext('2d', { willReadFrequently: true });
+    }
+    mermaidPixel.fillStyle = '#000000';
+    mermaidPixel.fillStyle = value;
+    mermaidPixel.fillRect(0, 0, 1, 1);
+    const data = mermaidPixel.getImageData(0, 0, 1, 1).data;
+    const hex = (n) => n.toString(16).padStart(2, '0');
+    return `#${hex(data[0])}${hex(data[1])}${hex(data[2])}`;
+  }
+
+  // Map the theme's design tokens onto Mermaid's `base` theme variables. Each
+  // token is resolved to a concrete colour first, then assigned to the Mermaid
+  // variable that plays the closest role, so diagrams inherit the palette hue
+  // and the light / dark mode automatically.
+  function mermaidThemeVariables() {
+    const styles = getComputedStyle(root);
+    const token = (name) => resolveColor(styles.getPropertyValue(name).trim());
+    const primary = token('--primary');
+    const primaryStrong = token('--primary-strong');
+    const primaryContrast = token('--primary-contrast');
+    const text = token('--text');
+    const textSoft = token('--text-soft');
+    const textMute = token('--text-mute');
+    const card = token('--card-bg');
+    const cardSoft = token('--card-bg-soft');
+    const primarySoft = token('--primary-soft');
+    const primaryFaint = token('--primary-faint');
+    const accent = token('--accent');
+    const accentSoft = token('--accent-soft');
+    const border = token('--border');
+    const borderStrong = token('--border-strong');
+
+    return {
+      background: 'transparent',
+      fontFamily: 'var(--font-ui)',
+      fontSize: '16px',
+      useGradient: false,
+
+      primaryColor: cardSoft,
+      primaryBorderColor: primary,
+      primaryTextColor: text,
+      secondaryColor: primarySoft,
+      secondaryBorderColor: primary,
+      secondaryTextColor: text,
+      tertiaryColor: primaryFaint,
+      tertiaryBorderColor: borderStrong,
+      tertiaryTextColor: textSoft,
+      lineColor: textSoft,
+      textColor: text,
+      titleColor: text,
+      nodeBorder: primary,
+      nodeTextColor: text,
+      edgeLabelBackground: card,
+      clusterBkg: primaryFaint,
+      clusterBorder: borderStrong,
+      arrowheadColor: textSoft,
+
+      actorBkg: cardSoft,
+      actorBorder: primary,
+      actorTextColor: text,
+      actorLineColor: textSoft,
+      signalColor: text,
+      signalTextColor: textSoft,
+      labelBoxBkgColor: cardSoft,
+      labelBoxBorderColor: borderStrong,
+      labelTextColor: text,
+      loopTextColor: text,
+      noteBkgColor: accentSoft,
+      noteTextColor: text,
+      noteBorderColor: accent,
+      activationBkgColor: primaryFaint,
+      activationBorderColor: primary,
+      sequenceNumberColor: textMute,
+
+      sectionBkgColor: primaryFaint,
+      altSectionBkgColor: card,
+      sectionBkgColor2: primarySoft,
+      taskBkgColor: primary,
+      taskBorderColor: primaryStrong,
+      taskTextColor: primaryContrast,
+      taskTextLightColor: textMute,
+      taskTextDarkColor: text,
+      taskTextOutsideColor: textSoft,
+      activeTaskBkgColor: accent,
+      activeTaskBorderColor: accent,
+      activeTaskTextColor: primaryContrast,
+      doneTaskBkgColor: border,
+      doneTaskBorderColor: borderStrong,
+      doneTaskTextColor: textMute,
+      gridColor: border,
+      todayLineColor: accent,
+
+      pieStrokeColor: card,
+      pieStrokeWidth: '1px',
+      pieOuterStrokeColor: borderStrong,
+      pieOuterStrokeWidth: '1px',
+
+      classText: textSoft,
+      classFillColor: cardSoft,
+      classBorderColor: primary,
+
+      stateBkg: cardSoft,
+      stateLabelColor: text,
+      labelColor: text,
+      altBackground: primaryFaint,
+
+      attributeBackgroundColorOdd: card,
+      attributeBackgroundColorEven: primaryFaint,
+
+      commitLabelColor: text,
+      commitLabelBackground: card,
+      tagLabelColor: text,
+      tagLabelBackground: primarySoft,
+      tagLabelBorder: primary,
+
+      mindmapNodeBkgColor: primarySoft,
+      mindmapNodeTextColor: text,
+      mindmapNodeBorderColor: primary,
+      mindmapNodeLineColor: textSoft
+    };
+  }
+
+  function configureMermaid() {
     window.mermaid.initialize({
       startOnLoad: false,
       securityLevel: 'strict',
-      theme,
-      fontFamily: 'ui-sans-serif, system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif'
+      theme: 'base',
+      themeVariables: mermaidThemeVariables()
     });
-    mermaidReady = true;
-    mermaidTheme = theme;
   }
 
   // Stop Mermaid from auto-rendering on the window `load` event: rendering is
@@ -1648,7 +1780,7 @@
   function disableMermaidAutoRender() {
     if (typeof window.mermaid !== 'object' || typeof window.mermaid.initialize !== 'function') return;
     try {
-      configureMermaid(root.classList.contains('dark') ? 'dark' : 'default');
+      configureMermaid();
     } catch (error) {
       console.warn('[tidepool] mermaid init failed:', error);
     }
@@ -1668,14 +1800,42 @@
     }
 
     try {
-      configureMermaid(root.classList.contains('dark') ? 'dark' : 'default');
+      configureMermaid();
     } catch (error) {
       console.warn('[tidepool] mermaid init failed:', error);
       return;
     }
 
-    const nodes = $$('.mermaid', target);
+    const nodes = $$('.mermaid', target).filter((node) => !node.hasAttribute('data-processed'));
     if (!nodes.length) return;
+    nodes.forEach((node) => mermaidSources.set(node, node.innerHTML));
+
+    window.mermaid
+      .run({ nodes, suppressErrors: true })
+      .catch((error) => console.warn('[tidepool] mermaid render failed:', error));
+  }
+
+  // Re-render already rendered diagrams after a palette / mode switch so their
+  // colours track the theme live. The diagram source is kept from first render.
+  function refreshMermaid() {
+    if (body.dataset.mermaid !== 'true') return;
+    if (typeof window.mermaid !== 'object' || typeof window.mermaid.run !== 'function') return;
+
+    const nodes = $$('.mermaid[data-processed]');
+    if (!nodes.length) return;
+
+    try {
+      configureMermaid();
+    } catch (error) {
+      console.warn('[tidepool] mermaid init failed:', error);
+      return;
+    }
+
+    nodes.forEach((node) => {
+      const source = mermaidSources.get(node);
+      if (source) node.innerHTML = source;
+      node.removeAttribute('data-processed');
+    });
 
     window.mermaid
       .run({ nodes, suppressErrors: true })
