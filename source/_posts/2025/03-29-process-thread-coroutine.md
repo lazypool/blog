@@ -108,6 +108,16 @@ $$
 行。**协程总是同步且并发的**，于程序员而言，编写协程的心智负担更小，往往比线程更
 容易掌控。
 
+```mermaid
+sequenceDiagram
+  participant P as 生产者协程
+  participant C as 消费者协程
+  loop 交替往复
+    P->>C: 生产一定数量后挂起，调用消费者
+    C->>P: 消费完后挂起，调用生产者
+  end
+```
+
 **无栈协程编译之前**：
 
 ```cpp
@@ -150,6 +160,17 @@ class fn {
         b = a + c; state_ = 2; }
     void fn_part3() { c = a + b; }
 }
+```
+
+编译后的无栈协程本质上就是一个状态机，`resume()` 根据 `state_` 跳转到对应的代码
+块，状态流转如下：
+
+```mermaid
+stateDiagram-v2
+  [*] --> state_0
+  state_0 --> state_1 : 第一个 yield
+  state_1 --> state_2 : 第二个 yield
+  state_2 --> [*] : 协程结束
 ```
 
 **协程分为有栈协程 (stackful) 和无栈协程 (stackless)。**有栈协程通过为每个协程分

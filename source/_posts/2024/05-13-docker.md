@@ -24,6 +24,16 @@ tags: [Docker, v2raya, 科学上网]
 这篇博客主要讲述如何使用 Docker 搭建 v2raya 客户端，包括 linux 环境下 docker 的
 安装及本地配置，以及如何创建 v2raya 的虚拟容器。
 
+```mermaid
+flowchart TD
+  A[换源并安装 Docker] --> B[启动 Docker 守护进程]
+  B --> C[将用户加入 docker 组]
+  C --> D[配置镜像加速]
+  D --> E[拉取 v2raya 镜像]
+  E --> F[运行 v2raya 容器]
+  F --> G[访问 UI 导入订阅]
+```
+
 ## 前期准备：Docker
 
 我们首先需要在 PC 上安装 docker，它的应用场景异常广泛，且功能十分强大，几乎成为

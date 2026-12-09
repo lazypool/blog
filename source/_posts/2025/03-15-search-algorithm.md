@@ -45,6 +45,18 @@ A\* 搜索。
 6. 扩展 $N$ ，将全部子节点加入边界集合 frontier，随后调至步骤 2
 7. 如果没能在步骤 3 返回解，但边界集合 frontier 已空，证明该问题无解
 
+```mermaid
+flowchart TD
+  A[将初始状态 S 加入 frontier] --> B[从 frontier 取出节点 N]
+  B --> C{N 是终点 T?}
+  C -->|是| D[返回解]
+  C -->|否| E{N 已探索?}
+  E -->|是| B
+  E -->|否| F[标记 N 为已探索]
+  F --> G[扩展 N，子节点加入 frontier]
+  G --> B
+```
+
 ```python
 def graphSearch():
     frontier = [ initState ]

@@ -224,6 +224,15 @@ WebSocket 连接是通过一次 HTTP 升级请求（UpgradeRequest）从传统�
 3. 握手成功后，客户端和服务器之间的通信不再遵循 HTTP 规范，而是通过 WebSocket 定
    义的帧格式进行数据传输。
 
+```mermaid
+sequenceDiagram
+  participant C as 客户端
+  participant S as 服务器
+  C->>S: HTTP 请求（含 Upgrade 字段）
+  S-->>C: 101 响应（协议升级成功）
+  Note over C,S: 之后改用 WebSocket 帧格式传输数据
+```
+
 ## WebHook
 
 **WebHook 是一种很棒的回调机制，它基于 HTTP 协议。** 如果是经常使用 pip 和
@@ -244,6 +253,16 @@ Webhook的工作原理可以简单概括为以下几个步骤：
    带相关事件数据。
 4. **前端接收** 前端收到请求后，解析数据并根据需要更新页面内容或执行其他逻辑，从
    而实现实时交互。
+
+```mermaid
+sequenceDiagram
+  participant F as 前端
+  participant B as 后端
+  F->>B: 发送请求，附带回调 URL
+  B->>B: 保存回调 URL
+  B->>F: 事件触发，向 URL 发送 HTTP 请求（携带事件数据）
+  F->>F: 解析数据，更新页面 / 执行逻辑
+```
 
 ## 最后的结束语
 

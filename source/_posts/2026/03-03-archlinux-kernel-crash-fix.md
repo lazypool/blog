@@ -77,6 +77,16 @@ _What? 只有这三个玩意？_ 正常情况下还会有很重要的另外三�
 
 知道了原因，接下来就着手修复吧！
 
+```mermaid
+flowchart TD
+  A[制作启动盘] --> B[进入 LiveCD]
+  B --> C[iwctl 联网]
+  C --> D[挂载分区与系统文件]
+  D --> E[chroot /mnt]
+  E --> F[pacman -S linux 重装内核]
+  F --> G[reboot 重启]
+```
+
 ## 修复过程
 
 ### 制作启动盘

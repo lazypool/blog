@@ -1632,6 +1632,48 @@
   let mermaidPixel = null;
   const mermaidSources = new WeakMap();
 
+  // Flowcharts taller than this (in SVG units) are re-laid out horizontally so
+  // a long vertical diagram does not force the reader to scroll. Markdown keeps
+  // the default `TD` direction; the switch happens here at render time.
+  const FLOWCHART_MAX_HEIGHT = 700;
+
+  // The `timeline` diagram type is disabled for this blog. It is refused here
+  // rather than at build time so any stray `timeline` fence simply stays as
+  // source text instead of rendering.
+  function isTimeline(node) {
+    return /^timeline\b/.test((node.textContent || '').trim());
+  }
+
+  // Mermaid v11's mindmap colours come from its `cScale` palette, which the
+  // base theme darkens unconditionally — in dark mode that clamps every node to
+  // black. Override the section fills with live theme tokens so the mindmap
+  // tracks the palette and light / dark mode like the other diagrams.
+  const MERMAID_MINDMAP_CSS = `
+.mindmap-node rect,
+.mindmap-node circle,
+.mindmap-node ellipse,
+.mindmap-node polygon,
+.mindmap-node path {
+  fill: var(--card-bg-soft) !important;
+  stroke: var(--primary) !important;
+}
+.mindmap-node.section-root rect,
+.mindmap-node.section-root circle,
+.mindmap-node.section-root ellipse,
+.mindmap-node.section-root polygon,
+.mindmap-node.section-root path {
+  fill: var(--primary-soft) !important;
+}
+.mindmap-node text {
+  fill: var(--text) !important;
+}
+.mindmap-node line {
+  stroke: var(--text-soft) !important;
+}
+path.edge {
+  stroke: var(--text-soft) !important;
+}`;
+
   // Resolve any CSS colour (oklch, hex, rgb, hsl, named, …) to a concrete
   // `#rrggbb` so Mermaid's own colour pipeline — which derives borders, text
   // and the pie palette from these — can parse it. A single-pixel canvas
@@ -1770,7 +1812,8 @@
       startOnLoad: false,
       securityLevel: 'strict',
       theme: 'base',
-      themeVariables: mermaidThemeVariables()
+      themeVariables: mermaidThemeVariables(),
+      themeCSS: MERMAID_MINDMAP_CSS
     });
   }
 
@@ -1806,13 +1849,34 @@
       return;
     }
 
-    const nodes = $$('.mermaid', target).filter((node) => !node.hasAttribute('data-processed'));
+    const nodes = $$('.mermaid', target)
+      .filter((node) => !node.hasAttribute('data-processed'))
+      .filter((node) => !isTimeline(node));
     if (!nodes.length) return;
     nodes.forEach((node) => mermaidSources.set(node, node.innerHTML));
 
     window.mermaid
       .run({ nodes, suppressErrors: true })
+      .then(() => relayoutTallFlowcharts(nodes))
       .catch((error) => console.warn('[tidepool] mermaid render failed:', error));
+  }
+
+  // After a vertical flowchart renders, measure its natural height; if it is
+  // too tall, rewrite the direction to `LR` and render again.
+  function relayoutTallFlowcharts(nodes) {
+    nodes.forEach((node) => {
+      const source = mermaidSources.get(node);
+      if (!source || !/^(flowchart|graph)\s+(TD|TB)\b/.test(source)) return;
+      const svg = node.querySelector('svg');
+      if (!svg || !svg.viewBox) return;
+      if (svg.viewBox.baseVal.height <= FLOWCHART_MAX_HEIGHT) return;
+
+      const rewritten = source.replace(/^(flowchart|graph)\s+(TD|TB)\b/, '$1 LR');
+      mermaidSources.set(node, rewritten);
+      node.innerHTML = rewritten;
+      node.removeAttribute('data-processed');
+      window.mermaid.run({ nodes: [node], suppressErrors: true }).catch(() => {});
+    });
   }
 
   // Re-render already rendered diagrams after a palette / mode switch so their
