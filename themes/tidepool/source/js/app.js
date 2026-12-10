@@ -1875,8 +1875,21 @@ path.edge {
       mermaidSources.set(node, rewritten);
       node.innerHTML = rewritten;
       node.removeAttribute('data-processed');
-      window.mermaid.run({ nodes: [node], suppressErrors: true }).catch(() => {});
+      window.mermaid.run({ nodes: [node], suppressErrors: true })
+        .then(() => widenFlowchart(node))
+        .catch(() => {});
     });
+  }
+
+  // Render a re-laid-out flowchart at its natural width so the text keeps the
+  // article size instead of being scaled down. The container scrolls when the
+  // diagram is wider than the prose column, like formulas and tables.
+  function widenFlowchart(node) {
+    const svg = node.querySelector('svg');
+    if (!svg || !svg.viewBox || !svg.viewBox.baseVal) return;
+    svg.setAttribute('width', svg.viewBox.baseVal.width);
+    svg.style.maxWidth = 'none';
+    node.classList.add('is-wide');
   }
 
   // Re-render already rendered diagrams after a palette / mode switch so their
@@ -1903,6 +1916,11 @@ path.edge {
 
     window.mermaid
       .run({ nodes, suppressErrors: true })
+      .then(() => {
+        nodes.forEach((node) => {
+          if (node.classList.contains('is-wide')) widenFlowchart(node);
+        });
+      })
       .catch((error) => console.warn('[tidepool] mermaid render failed:', error));
   }
 
