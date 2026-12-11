@@ -192,11 +192,12 @@ $$
 
 更糟糕的是，这种反转效应是**逐层累积**的：
 
-```txt
-Layer l:   小残差 → RMSNorm → 幅度反转变大 → 作为下一层输入
-Layer l+1: 输入幅度大 → RMSNorm → 幅度再次被调整 → ...
-...
-Layer L:   累积效应 → 最终输出误差巨大
+```mermaid
+flowchart LR
+  A["Layer l: 小残差"] --> B["RMSNorm"] --> C["幅度反转变大"] --> D["作为下一层输入"]
+  D --> E["Layer l+1: 输入幅度大"] --> F["RMSNorm"] --> G["幅度再次被调整"]
+  G --> H["..."]
+  H --> I["Layer L: 累积效应"] --> J["最终输出误差巨大"]
 ```
 
 这就解释了为什么最终层的残差幅度与量化误差有最强的相关性（$- 0.8$） ——它是所有层
@@ -269,16 +270,18 @@ Outlier Suppression (NeurIPS 2022) 和 Outlier Suppression+ (EMNLP 2023) 认
 
 **Post-Norm（原始 Transformer）**：
 
-```txt
-x → Attention → Add & LayerNorm → FFN → Add & LayerNorm
+```mermaid
+flowchart LR
+  A["x"] --> B["Attention"] --> C["Add & LayerNorm"] --> D["FFN"] --> E["Add & LayerNorm"]
 ```
 
 归一化在残差连接之后。这种设计中，离群值在归一化后直接进入下一层，影响更为直接。
 
 **Pre-Norm（现代 LLM）**：
 
-```txt
-x → LayerNorm → Attention → Add → LayerNorm → FFN → Add
+```mermaid
+flowchart LR
+  A["x"] --> B["LayerNorm"] --> C["Attention"] --> D["Add"] --> E["LayerNorm"] --> F["FFN"] --> G["Add"]
 ```
 
 归一化在子层之前。这种设计中，残差连接保持了原始的 $x$，归一化只影响进入子层的激
@@ -293,15 +296,11 @@ Spike Aware 论文还揭示了 LLaMA 架构的一个特殊现象：
 
 **离群值的传播路径**：
 
-```txt
-  down_proj (第 2 层)
-→ 残差连接
-→ RMSNorm
-→ ...
-→ 残差连接
-→ RMSNorm
-→ ...
-→ down_proj (最后层)
+```mermaid
+flowchart TD
+  A["down_proj (第 2 层)"] --> B["残差连接"] --> C["RMSNorm"]
+  C --> D["..."] --> E["残差连接"] --> F["RMSNorm"] --> G["..."]
+  G --> H["down_proj (最后层)"]
 ```
 
 在 LLaMA 中，激活 spike 最初由 FFN 中的 down_proj 层产生，然后通过残差连接逐层传
@@ -482,9 +481,9 @@ $$
 
 受 NSNQuant 启发，设计一种两阶段归一化：
 
-```text
-阶段 1: h = RMSNorm(z)              — 标准归一化，保持训练稳定性
-阶段 2: h' = QuantScale(h; θ)       — 可学习的量化感知缩放
+```mermaid
+flowchart LR
+  A["阶段 1: h = RMSNorm(z)<br/>标准归一化，保持训练稳定性"] --> B["阶段 2: h' = QuantScale(h; θ)<br/>可学习的量化感知缩放"]
 ```
 
 其中 QuantScale 通过 STE (Straight-Through Estimator) 穿过量化器进行训练，直接最
