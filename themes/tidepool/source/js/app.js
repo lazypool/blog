@@ -1857,7 +1857,10 @@ path.edge {
 
     window.mermaid
       .run({ nodes, suppressErrors: true })
-      .then(() => relayoutTallFlowcharts(nodes))
+      .then(() => {
+        relayoutTallFlowcharts(nodes);
+        widenOverflowingFlowcharts(nodes);
+      })
       .catch((error) => console.warn('[tidepool] mermaid render failed:', error));
   }
 
@@ -1890,6 +1893,21 @@ path.edge {
     svg.setAttribute('width', svg.viewBox.baseVal.width);
     svg.style.maxWidth = 'none';
     node.classList.add('is-wide');
+  }
+
+  // A flowchart authored directly in the `LR` direction never passes through
+  // the tall relayout above, so its SVG keeps `max-width: 100%` and is scaled
+  // down to fit the prose column — the text shrinks with it. Widen any
+  // flowchart whose natural width exceeds the column so it scrolls sideways
+  // at its natural (article-sized) text, like formulas and tables.
+  function widenOverflowingFlowcharts(nodes) {
+    nodes.forEach((node) => {
+      if (node.classList.contains('is-wide')) return;
+      const svg = node.querySelector('svg');
+      if (!svg || !svg.viewBox || !svg.viewBox.baseVal) return;
+      if (svg.viewBox.baseVal.width <= node.clientWidth) return;
+      widenFlowchart(node);
+    });
   }
 
   // Re-render already rendered diagrams after a palette / mode switch so their
