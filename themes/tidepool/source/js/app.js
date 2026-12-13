@@ -2018,6 +2018,35 @@ path.edge {
     window.addEventListener('scroll', scrollHandler, { passive: true });
     window.addEventListener('resize', scrollHandler, { passive: true });
 
+    // Hover-to-scroll: when the pointer is over a horizontally scrollable
+    // display formula or mermaid chart, translate the wheel's dominant axis
+    // into horizontal scrolling instead of moving the page vertically.
+    document.addEventListener(
+      'wheel',
+      (event) => {
+        const scroller = event.target.closest('.katex-display, .mermaid');
+        if (!scroller) return;
+
+        const maxLeft = scroller.scrollWidth - scroller.clientWidth;
+        if (maxLeft <= 1) return;
+
+        const delta =
+          Math.abs(event.deltaX) > Math.abs(event.deltaY)
+            ? event.deltaX
+            : event.deltaY;
+        if (!delta) return;
+
+        const next = Math.max(0, Math.min(scroller.scrollLeft + delta, maxLeft));
+        if (next === scroller.scrollLeft) {
+          return; // already at the boundary in this direction — let the page scroll
+        }
+
+        scroller.scrollLeft = next;
+        event.preventDefault();
+      },
+      { passive: false }
+    );
+
     if (backToTopEl) {
       backToTopEl.addEventListener('click', () => {
         window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
