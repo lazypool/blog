@@ -3,7 +3,7 @@ layout: post
 title: Diffusion：基于分数与扩散的生成建模三篇奠基性论文
 categories:
   - 📖 论文阅读
-  - 👁️ CV 计算机视觉
+  - 👁️ 计算机视觉
 tags: [人工智能, 生成模型, 扩散模型, Diffusion, Score Matching]
 date: 2026-10-07 16:00:00
 ---
