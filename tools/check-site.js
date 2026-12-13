@@ -7,7 +7,9 @@
  *      is no longer supported because covers are generated from the title;
  *   2. front matter `date` matches the folder/`MM-DD-` file-name convention;
  *   3. tag / category hygiene — empty values, duplicate entries in one post,
- *      and near-duplicate tags that differ only by case / spaces.
+ *      near-duplicate tags that differ only by case / spaces, and a same-name
+ *      category appearing under more than one parent (the two-level tree must
+ *      keep each child under a single parent).
  *
  * Usage:  npm run lint:site             (scans source/_posts)
  *         node tools/check-site.js --tags   (also print tag frequency)
@@ -109,6 +111,7 @@ function main() {
   const files = givenFiles.length ? givenFiles : walk(path.join(ROOT, 'source/_posts'));
   const errs = [];
   const warns = [];
+  const catParents = new Map(); // norm(child) -> Map(norm(parent) -> { parent, file })
 
   for (const file of files) {
     if (!fs.existsSync(file)) {
@@ -190,6 +193,21 @@ function main() {
         seen.push({ norm, v });
       }
     }
+
+    // ---- 3b. two-level category tree, child under a single parent ----
+    const cats = meta.categories || [];
+    if (cats.length && cats.length !== 2) {
+      warns.push(`${rel}  分类应为两层（父/子），实际 ${cats.length} 层: ${cats.join(' / ')}`);
+    }
+    if (cats.length >= 2) {
+      const norm = (v) => v.toLowerCase().replace(/[\s_\-/]+/g, '');
+      const child = norm(cats[1]);
+      const parent = norm(cats[0]);
+      if (!catParents.has(child)) catParents.set(child, new Map());
+      if (!catParents.get(child).has(parent)) {
+        catParents.get(child).set(parent, { parent: cats[0], file: rel });
+      }
+    }
   }
 
   const totalTags = new Map();
@@ -219,6 +237,16 @@ function main() {
     }
     console.log('\n== tags 词频（出现次数）==');
     for (const [t, n] of [...totalTags.entries()].sort((a, b) => b[1] - a[1])) console.log(`  ${String(n).padStart(2)}  ${t}`);
+  }
+
+  // ---- 3c. same-name category under more than one parent ----
+  for (const [child, parents] of catParents) {
+    if (parents.size > 1) {
+      const where = [...parents.values()]
+        .map((x) => `${x.parent}（${x.file.replace('source/_posts/', '')}）`)
+        .join('、');
+      warns.push(`分类同名跨父级: "${child}" 同时出现在 ${where}`);
+    }
   }
 
   for (const w of warns) console.log(`warn  ${w}`);
