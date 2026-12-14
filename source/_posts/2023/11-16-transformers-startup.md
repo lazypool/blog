@@ -424,8 +424,8 @@ DataLoader 按照我们设置的 batch size 每次对 4 个样本进行编码。
 并且通过填充和截断的操作使得每个样本的长度相同，填充位置 0 并且相应的
 attention_mask 置 0。
 
-这里我们选择的是 BERT 的编码器，因此每个样本都被处理成了"[CLS] sent1 [SEP] sent2
-[SEP]" 的形式。
+这里我们选择的是 BERT 的编码器，因此每个样本都被处理成了“[CLS] sent1 [SEP] sent2
+[SEP]” 的形式。
 
 [CLS] 对应的 input_ids 是 101, 而 [SEP] 对应的 input_ids 是 102。
 

@@ -32,7 +32,7 @@ $m \times n$。$\alpha$ 和 $\beta$ 是标量。
 此，**NVIDIA 的 cuBLAS 库对其做了极致的优化**，而 Volkov 2008 年的工作则向我们揭
 示了这些优化背后的核心思想。
 
-## Volkov 2008：打破"cuBLAS 不可战胜"的神话
+## Volkov 2008：打破“cuBLAS 不可战胜”的神话
 
 2008 年，Vasily Volkov 在 USENIX Workshop 上发表了一篇极具影响力的论文。在当时的
 主流认知是：**手写的 CUDA 内核不可能超过 NVIDIA 官方优化的 cuBLAS**。Volkov 不仅
