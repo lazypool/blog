@@ -21,12 +21,12 @@ date: 2026-08-15 10:00:00
 组件。从最初的 LayerNorm 到如今 LLaMA、Qwen、Mistral 等模型广泛采用的 RMSNorm，
 归一化层几乎是所有主流 LLM 的标配。
 
-然而，在模型量化 (Quantization) 的语境下，归一化层却成了一个"房间里的大象"——所有
+然而，在模型量化 (Quantization) 的语境下，归一化层却成了一个“房间里的大象”——所有
 人都知道它很重要，但几乎所有人都选择绕过它：
 
 - **所有主流量化方法都保持归一化层不量化**（FP16 精度）
 - 归一化层的参数 γ 被认为是激活离群值的根源之一
-- RMSNorm 被发现会产生一种诡异的"反转效应"，使得量化误差与直觉相悖
+- RMSNorm 被发现会产生一种诡异的“反转效应”，使得量化误差与直觉相悖
 
 这些问题的背后，隐藏着一个根本性的矛盾：**归一化层的设计初衷（稳定训练）与量化的
 需求（紧凑分布）之间存在根本冲突**。
@@ -34,7 +34,7 @@ date: 2026-08-15 10:00:00
 本文将从以下几个维度展开：
 
 1. 归一化层如何产生和放大激活离群值
-2. RMSNorm 的"反转效应"及其对量化的灾难性影响
+2. RMSNorm 的“反转效应”及其对量化的灾难性影响
 3. 现有方法如何尝试解决这一矛盾
 4. 一个全新的研究方向：Quantization-Aware Normalization
 
@@ -66,7 +66,7 @@ $$
 其中 $\text{RMS}(z)= \sqrt{\frac{1}{d}\sum_{i=1}^{d}z_{i}^{2}}$。
 
 RMSNorm 的优势在于计算更简单、训练更稳定，因此被 LLaMA、Qwen、Mistral 等主流模型
-广泛采用。但在量化语境下，这种"简化"反而带来了意想不到的麻烦。
+广泛采用。但在量化语境下，这种“简化”反而带来了意想不到的麻烦。
 
 ### LLM 中的激活离群值
 
@@ -83,7 +83,7 @@ RMSNorm 的优势在于计算更简单、训练更稳定，因此被 LLaMA、Qwe
 
 ---
 
-## 发现一：γ 是离群值的"放大器"
+## 发现一：γ 是离群值的“放大器”
 
 ### Outlier Suppression 的发现
 
@@ -114,7 +114,7 @@ $$
 
 基于这一发现，Outlier Suppression 提出了 **Gamma Migration** 方法：
 
-**核心思想**：将 γ 从 LayerNorm 中"迁移"出去，吸收进后续的线性层权重中，使得归一
+**核心思想**：将 γ 从 LayerNorm 中“迁移”出去，吸收进后续的线性层权重中，使得归一
 化层的输出不再被 γ 放大。
 
 具体来说，将 LayerNorm 拆分为两个步骤：
@@ -137,12 +137,12 @@ $$
 
 ---
 
-## 发现二：RMSNorm 的"反转效应"
+## 发现二：RMSNorm 的“反转效应”
 
 ### 一个反直觉的现象
 
-2025 年 EMNLP 的一篇重磅论文 **"Why Do Some Inputs Break Low-Bit
-Quantization?"** 揭示了一个更加深层的问题。研究者观察到一个令人困惑的现象：
+2025 年 EMNLP 的一篇重磅论文 **“Why Do Some Inputs Break Low-Bit
+Quantization?”** 揭示了一个更加深层的问题。研究者观察到一个令人困惑的现象：
 
 > **量化误差最大的样本，恰恰是那些残差幅度最小的样本。**
 
@@ -151,17 +151,17 @@ LLaMA-3-70B 的最后 30 层中，残差幅度与量化误差的相关系数达�
 
 ### RMSNorm 的反转机制
 
-深入分析后，研究者发现了 RMSNorm 的"反转效应" (Reversal Effect)：
+深入分析后，研究者发现了 RMSNorm 的“反转效应” (Reversal Effect)：
 
 **Step 1**：某些样本天然具有较小的残差幅度 $\| r^{(l)} \|$
 
-**Step 2**：这些样本的残差中离群值较少（kurtosis 值较低），即分布更"平坦"
+**Step 2**：这些样本的残差中离群值较少（kurtosis 值较低），即分布更“平坦”
 
 **Step 3**：RMSNorm 的作用机制：
 
 - RMS 分母 $\text{RMS}(r^{(l)})$ 较小（因为整体幅度小）
 - γ 参数对离群维度赋予较小的权重（这是训练中学到的模式）
-- 但对于"平坦"的分布，γ 的抑制作用反而使得归一化后的幅度相对更大
+- 但对于“平坦”的分布，γ 的抑制作用反而使得归一化后的幅度相对更大
 
 **Step 4**：$\| h^{(l)} \|$ 反而变大了！
 
@@ -174,9 +174,9 @@ $$
 
 对于残差幅度小的样本：
 
-- 分子 $r^{(l)}$ 小 → 被 RMS 分母"放大"
+- 分子 $r^{(l)}$ 小 → 被 RMS 分母“放大”
 - γ 对离群维度的抑制在这种情况下效果有限
-- 结果：$\| h^{(l)} \|$ 反而比"正常"样本更大
+- 结果：$\| h^{(l)} \|$ 反而比“正常”样本更大
 
 **Step 5**：较大的 $\| h^{(l)} \|$ 作为量化层的输入，放大了权重中的量化误差
 
@@ -207,7 +207,7 @@ flowchart LR
 
 反转效应揭示了一个根本性问题：
 
-> **RMSNorm 的设计目标是稳定训练，但它对激活分布的变换是"盲目"的——它不关心变换后
+> **RMSNorm 的设计目标是稳定训练，但它对激活分布的变换是“盲目”的——它不关心变换后
 > 的分布是否对量化友好。**
 
 具体来说，RMSNorm 的两个操作分别带来了不同的问题：
@@ -217,7 +217,7 @@ flowchart LR
 2. **乘以 γ**：对不同通道施加不同的缩放，但 γ 是为训练稳定性优化的，不是为量化优
    化的
 
-这两个操作的组合，使得 RMSNorm 的输出分布对量化器来说是"敌对"的。
+这两个操作的组合，使得 RMSNorm 的输出分布对量化器来说是“敌对”的。
 
 ---
 
@@ -335,7 +335,7 @@ $$
 
 #### Quantizable Transformers (NeurIPS 2023)
 
-核心思想：修改注意力机制，使其学会"什么都不做" (do nothing)，从而避免离群值的产
+核心思想：修改注意力机制，使其学会“什么都不做” (do nothing)，从而避免离群值的产
 生。
 
 通过在注意力机制中引入特殊的 bias 项，使得模型可以选择性地跳过某些 token 的计
@@ -371,7 +371,7 @@ $$
 
 #### SmoothQuant (ICLR 2023)
 
-核心思想：激活的量化难度可以"迁移"到权重上。通过 per-channel 缩放，将激活中的离
+核心思想：激活的量化难度可以“迁移”到权重上。通过 per-channel 缩放，将激活中的离
 群通道缩小，同时将权重中对应的通道放大：
 
 $$
@@ -384,7 +384,7 @@ $$
 #### QuaRot / SpinQuant / FlatQuant
 
 旋转类方法，在归一化层之后应用正交变换（Hadamard 或可学习的旋转），将离群值的能
-量"分散"到多个通道上：
+量“分散”到多个通道上：
 
 $$
 Y = \text{RMSNorm}(X)\cdot R \cdot R^T \cdot W = \text{RMSNorm}(X)\cdot W
@@ -429,9 +429,9 @@ $$
 
 | 方法类别     | 核心思路                | 局限                                    |
 | ------------ | ----------------------- | --------------------------------------- |
-| 修改归一化层 | 让归一化层本身更"友好"  | 需要重新训练，不适用于已有模型          |
+| 修改归一化层 | 让归一化层本身更“友好”  | 需要重新训练，不适用于已有模型          |
 | 参数迁移     | 将 γ 等参数迁移到后续层 | 只解决了 γ 的问题，没解决分布变换的问题 |
-| 后置变换     | 在归一化后应用额外变换  | 是"打补丁"式的方案，增加了复杂度        |
+| 后置变换     | 在归一化后应用额外变换  | 是“打补丁”式的方案，增加了复杂度        |
 | 重设计流程   | 重新组织归一化和量化    | 针对特定场景（KV Cache），不通用        |
 
 **根本矛盾**在于：
@@ -561,7 +561,7 @@ Normalization 与 Quantization 之间的关系，远比表面上看起来的要�
 1. **γ 是离群值的放大器**（Outlier Suppression, 2022）
 2. **RMSNorm 产生反转效应**（EMNLP 2025）
 3. **离群值的来源存在通道级和张量级的矛盾**（Spike Aware, 2026）
-4. **现有方法都是"事后修补"**，没有从根本上解决问题
+4. **现有方法都是“事后修补”**，没有从根本上解决问题
 
 我认为，**Quantization-Aware Normalization** 是一个值得深入探索的研究方向。它不
 仅有理论上的优美性（统一优化归一化和量化），也有实际的应用价值（改善 LLM 的量化
@@ -579,26 +579,26 @@ Normalization 与 Quantization 之间的关系，远比表面上看起来的要�
 
 ## 参考文献
 
-- Wei et al., "Outlier Suppression: Pushing the Limit of Low-bit Transformer
-  Language Models", NeurIPS 2022
-- Wei et al., "Outlier Suppression+: Accurate Quantization of Large Language
-  Models by Equivalent and Effective Shifting and Scaling", EMNLP 2023
-- Xiao et al., "SmoothQuant: Accurate and Efficient Post-Training Quantization
-  for Large Language Models", ICLR 2023
-- Ashkboos et al., "QuaRot: Outlier-Free 4-Bit Inference in Rotated LLMs", 2024
-- Liu et al., "SpinQuant: LLM Quantization with Learned Rotations", 2024
-- Sun et al., "FlatQuant: Flatness Matters for LLM Quantization", ICML 2025
-- Kim et al., "Why Do Some Inputs Break Low-Bit LLMization?", EMNLP 2025
-- Lee et al., "Outlier-Safe Pre-Training for Robust 4-Bit Quantization of Large
-  Language Models", ACL 2025
-- NSNQuant: "A Double Normalization Approach for Calibration-Free Low-Bit Vector
-  Quantization of KV Cache", NeurIPS 2025
-- HadaNorm: "Diffusion Transformer Quantization through Mean-Centered
-  Transformations", 2025
-- Spike Aware: "A Novel Spike Aware Mixed-Precision Quantization Strategy",
+- Wei et al., “Outlier Suppression: Pushing the Limit of Low-bit Transformer
+  Language Models”, NeurIPS 2022
+- Wei et al., “Outlier Suppression+: Accurate Quantization of Large Language
+  Models by Equivalent and Effective Shifting and Scaling”, EMNLP 2023
+- Xiao et al., “SmoothQuant: Accurate and Efficient Post-Training Quantization
+  for Large Language Models”, ICLR 2023
+- Ashkboos et al., “QuaRot: Outlier-Free 4-Bit Inference in Rotated LLMs”, 2024
+- Liu et al., “SpinQuant: LLM Quantization with Learned Rotations”, 2024
+- Sun et al., “FlatQuant: Flatness Matters for LLM Quantization”, ICML 2025
+- Kim et al., “Why Do Some Inputs Break Low-Bit LLMization?”, EMNLP 2025
+- Lee et al., “Outlier-Safe Pre-Training for Robust 4-Bit Quantization of Large
+  Language Models”, ACL 2025
+- NSNQuant: “A Double Normalization Approach for Calibration-Free Low-Bit Vector
+  Quantization of KV Cache”, NeurIPS 2025
+- HadaNorm: “Diffusion Transformer Quantization through Mean-Centered
+  Transformations”, 2025
+- Spike Aware: “A Novel Spike Aware Mixed-Precision Quantization Strategy”,
   HAL-Inria 2026
-- Bondarenko et al., "Quantizable Transformers: Removing Outliers by Helping
-  Attention Heads Do Nothing", NeurIPS 2023
-- Lee et al., "KronQ: LLM Quantization via Kronecker-Factored Hessian", 2026
-- ICBQ: "From Sweep to Seam: Interleaved Cross-Block Post-Training
-  Quantization", 2026
+- Bondarenko et al., “Quantizable Transformers: Removing Outliers by Helping
+  Attention Heads Do Nothing”, NeurIPS 2023
+- Lee et al., “KronQ: LLM Quantization via Kronecker-Factored Hessian”, 2026
+- ICBQ: “From Sweep to Seam: Interleaved Cross-Block Post-Training
+  Quantization”, 2026

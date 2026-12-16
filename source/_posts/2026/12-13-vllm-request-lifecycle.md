@@ -10,7 +10,7 @@ date: 2026-12-13 10:00:00
 
 # vLLM 源码阅读：当一个请求到来时，先后发生了什么？
 
-> 长久以来，我一直觉得推理引擎是个"黑盒"。你 `pip install vllm` 之后敲下一行
+> 长久以来，我一直觉得推理引擎是个“黑盒”。你 `pip install vllm` 之后敲下一行
 > `vllm serve Qwen/Qwen2.5-7B-Instruct`，然后 `curl` 一个 JSON 进去，几秒种后文
 > 字就流了出来。中间发生了什么？似乎没人说得清。直到最近我终于按捺不住，把
 > [vLLM](https://github.com/vllm-project/vllm) 的源码 clone 下来，顺着一个请求从
@@ -18,8 +18,8 @@ date: 2026-12-13 10:00:00
 
 写这篇博客的时候，vLLM 已经演进到了 **V1 架构**（`vllm/v1/`）。V1 相比老旧的 V0
 是一次彻底的重写：它把引擎拆成了**前端**（API 服务器进程）和**后端**
-（EngineCore 进程），中间用 ZMQ 通信；调度器不再区分"prefill 阶段"和"decode 阶
-段"，而是用一套统一的 `num_computed_tokens` 计数把两者粘合在一起。本文基于
+（EngineCore 进程），中间用 ZMQ 通信；调度器不再区分“prefill 阶段”和“decode 阶
+段”，而是用一套统一的 `num_computed_tokens` 计数把两者粘合在一起。本文基于
 `main` 分支（commit `17323e0b1c`）源码，沿着**一个 `/v1/chat/completions` 请
 求**从 HTTP 进入、分词、调度、前向、采样、再到流式返回的完整路径，按代码执行的先
 后顺序逐段分析。
@@ -52,15 +52,15 @@ flowchart TD
   H --> I["GPU：模型前向 + 采样"]
 ```
 
-这个架构最值得玩味的地方在于：**前端和后端是两个进程**。前端只做"翻译"——把 HTTP
+这个架构最值得玩味的地方在于：**前端和后端是两个进程**。前端只做“翻译”——把 HTTP
 请求翻译成引擎能懂的 `EngineCoreRequest`，再把引擎吐出来的 token 翻译回 OpenAI
 协议的 JSON；后端则专心做一件事——**不停地在忙循环里调度并执行**。两者之间只通过
 两条 ZMQ 通道交流：一条从前往后送请求，一条从后往前送结果。
 
 为什么要这么拆？一个直接的好处是**事件循环不被阻塞**。分词、模板渲染、多模态预处
 理这些可能很慢的活儿都在前端进程里用 `asyncio` 完成，而真正吃 GPU 的后端进程可以
-独立地、同步地、以极低的延迟一个 step 一个 step 地跑。后面你会反复看到这种"前端
-尽量把脏活干完，后端只干最核心的活"的分工。
+独立地、同步地、以极低的延迟一个 step 一个 step 地跑。后面你会反复看到这种“前端
+尽量把脏活干完，后端只干最核心的活”的分工。
 
 ## 第一站：HTTP 入口——OpenAIServingChat
 
@@ -90,7 +90,7 @@ async def create_chat_completion(
     )
 ```
 
-`_create_chat_completion` 是真正的"翻译官"，我们把它的骨架拆开看：
+`_create_chat_completion` 是真正的“翻译官”，我们把它的骨架拆开看：
 
 ```python
 async def _create_chat_completion(
@@ -132,12 +132,12 @@ async def _create_chat_completion(
   其中包含了 `prompt_token_ids`（token id 列表）。这一步对应着下面要讲的
   `render_chat`。
 - `sampling_params`：由 HTTP 请求里的 `temperature`、`top_p`、`max_tokens` 等字
-  段转换而来，是引擎采样阶段要用的"采样说明书"。
+  段转换而来，是引擎采样阶段要用的“采样说明书”。
 
 ## 第二站：渲染与分词——从 messages 到 token ids
 
 `render_chat_request` 一路委托到了 `OnlineRenderer.render_chat`。这一步虽然不在
-本文的主线上（它属于渲染器而非引擎），但它是"请求从人类可读到机器可读"的分水岭，
+本文的主线上（它属于渲染器而非引擎），但它是“请求从人类可读到机器可读”的分水岭，
 值得一笔带过。它的职责是：
 
 1. 用 chat template（如 Qwen 的 `<|im_start|>`）把 `messages` 拼成一段完整文本；
@@ -208,7 +208,7 @@ async def generate(
 
 ## 第四站：add_request 与 InputProcessor——生成 EngineCoreRequest
 
-`add_request` 是前端把请求"翻译"成后端能懂的结构的核心。我们看关键分支：
+`add_request` 是前端把请求“翻译”成后端能懂的结构的核心。我们看关键分支：
 
 ```python
 async def add_request(
@@ -270,7 +270,7 @@ class EngineCoreRequest(msgspec.Struct, array_like=True, omit_defaults=True, gc=
 它用 `msgspec` 定义而非 `dataclass`，就是为了能**高效地跨进程序列
 化**（`array_like` 让它像数组一样紧凑编码）。其中 `prompt_token_ids` 在跨进程时
 是 `np.ndarray`，前端先把 list 转成 32 位 int 的 ndarray，跨 ZMQ 时作为一帧二进
-制传出，省去逐元素编码的开销——这个细节足以说明 vLLM 对"前端到后端"这条通道的极致
+制传出，省去逐元素编码的开销——这个细节足以说明 vLLM 对“前端到后端”这条通道的极致
 优化。
 
 `assign_request_id` 也值得一提：它把用户给的 request id 存到 `external_req_id`，
@@ -320,7 +320,7 @@ def run_busy_loop(self):
 ```
 
 `_process_input_queue` 从 ZMQ 收请求，然后调 `_handle_client_request` 分发；而
-`_process_engine_step` 是真正"跑一步"的地方：
+`_process_engine_step` 是真正“跑一步”的地方：
 
 ```python
 def _process_engine_step(self) -> bool:
@@ -420,7 +420,7 @@ def step(self) -> tuple[dict[int, EngineCoreOutputs], bool]:
 注意这个 `step` 的节奏：**调度 → 执行 → 更新**。三者首尾相接，循环往复，就是引擎
 的心跳。
 
-现在看 `schedule` 最核心的注释——它正面回答了"V1 为什么不区分 prefill/decode"：
+现在看 `schedule` 最核心的注释——它正面回答了“V1 为什么不区分 prefill/decode”：
 
 ```python
 def schedule(self, throttle_prefills: bool = False) -> SchedulerOutput:
@@ -440,10 +440,10 @@ def schedule(self, throttle_prefills: bool = False) -> SchedulerOutput:
 
 这个设计可以概括成一句话：**每个请求都只有一个目标，就是让 `num_computed_tokens`
 追平 `num_tokens`**（prompt 长度 + 已生成 token 数）。一个刚进来的请求
-`num_computed_tokens == 0`，它欠了一大堆 token，这一步就会一次性地（或分块
-地）"补"很多 token——这就是**prefill**；一个已经生成到第 100 个 token 的请求，每
-次只欠 1 个 token，这一步就只算 1 个——这就是**decode**。两者没有任何类型上的区
-别，只是"欠债多寡"不同。
+`num_computed_tokens == 0`，它欠了一大堆 token，这一步就会一次性地（或分块地）
+“补”很多 token——这就是**prefill**；一个已经生成到第 100 个 token 的请求，每次只
+欠 1 个 token，这一步就只算 1 个——这就是**decode**。两者没有任何类型上的区别，只
+是“欠债多寡”不同。
 
 调度时，先处理已经在 `running` 队列里的请求（decode 优先，因为它们已经占着 KV
 cache，必须持续推进），再处理 `waiting` 队列里的新请求：
@@ -494,7 +494,7 @@ token 分配好 KV cache 的物理块。至此，`SchedulerOutput` 攒齐
 了：`scheduled_new_reqs`（本 step 首次调度的请求）、`scheduled_cached_reqs`（已
 缓存过、只需发增量的请求）、 `num_scheduled_tokens`（每个请求算几个 token）等。
 
-用一张图概括这个"欠债还钱"模型：
+用一张图概括这个“欠债还钱”模型：
 
 ```mermaid
 flowchart TD
@@ -712,9 +712,9 @@ sequenceDiagram
   F->>C: data: [DONE]
 ```
 
-读完这一趟，我最深的感受有两点。其一，**vLLM 的成功首先来自架构的克制**：把"翻
-译" 和"执行"彻底分离，前端只管把脏活干完、后端只专注最核心的调度与计算，中间用一
+读完这一趟，我最深的感受有两点。其一，**vLLM 的成功首先来自架构的克制**：把“翻
+译” 和“执行”彻底分离，前端只管把脏活干完、后端只专注最核心的调度与计算，中间用一
 条紧凑的二进制通道连接。其二，**`num_computed_tokens` 这个看似普通的计数器，用最
 朴素的方式统一了 prefill、decode、chunked prefill、前缀缓存、投机解码等一系列复
-杂特性**—— 把"阶段"从第一公民降格成了"欠债多寡"的副产品。这种"用一个简单抽象覆盖
-多个复杂场景"的设计，正是读优秀系统代码最过瘾的地方。
+杂特性**—— 把“阶段”从第一公民降格成了“欠债多寡”的副产品。这种“用一个简单抽象覆盖
+多个复杂场景”的设计，正是读优秀系统代码最过瘾的地方。
