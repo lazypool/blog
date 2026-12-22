@@ -1,0 +1,183 @@
+/* ==========================================================================
+   Tidepool · print stylesheet
+   A clean, single-column article printout: the app chrome is stripped, prose
+   expands to the full page, link targets are surfaced, and code blocks, figures
+   and tables are kept from splitting across pages. Loaded with `media="print"`.
+   ========================================================================== */
+
+@media print {
+  html,
+  html.dark,
+  html[data-palette] {
+    --page-bg: #ffffff !important;
+    --page-bg-deep: #ffffff !important;
+    --card-bg: #ffffff !important;
+    --card-bg-soft: #ffffff !important;
+    --text: #111111 !important;
+    --text-soft: #333333 !important;
+    --text-mute: #555555 !important;
+    --border: #dddddd !important;
+    --border-strong: #bbbbbb !important;
+    --shadow-xs: none !important;
+    --shadow-sm: none !important;
+    --shadow-md: none !important;
+    --shadow-lg: none !important;
+  }
+
+  /* Hide everything that only makes sense on screen. */
+  .ambient,
+  .tide-line,
+  .nav-wrap,
+  .mobile-menu,
+  .sidebar,
+  .search-overlay,
+  .reading-progress,
+  .back-to-top,
+  .toc-fab-wrap,
+  .post-nav,
+  .skip-link,
+  .svg-sprite,
+  .lightbox,
+  .friends-pop,
+  .palette-pop {
+    display: none !important;
+  }
+
+  body,
+  body.is-locked {
+    background: #ffffff !important;
+    color: #111111 !important;
+    overflow: visible !important;
+  }
+
+  .site-shell,
+  .site-grid {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    gap: 0 !important;
+  }
+
+  .main,
+  .main-inner {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    padding: 0 !important;
+  }
+
+  .card,
+  .post-header,
+  .post-content {
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+  }
+
+  .post {
+    margin: 0 !important;
+  }
+
+  .post-title {
+    font-size: 2rem;
+  }
+
+  .breadcrumbs,
+  .post-meta,
+  .post-tags {
+    color: #444444 !important;
+  }
+
+  a {
+    color: #111111 !important;
+    text-decoration: none !important;
+  }
+
+  /* Surface absolute link targets so a paper printout stays useful. */
+  a[href^='http']::after {
+    content: ' (' attr(href) ')';
+    font-size: 0.82em;
+    color: #666666;
+    word-break: break-all;
+  }
+
+  a[href^='#']::after,
+  a.heading-anchor::after {
+    content: '' !important;
+  }
+
+  .heading-anchor,
+  .code-copy,
+  .code-lang,
+  .tag-chip {
+    display: none !important;
+  }
+
+  .post-tags {
+    display: block !important;
+  }
+
+  .post-tags .tag-chip {
+    display: inline !important;
+  }
+
+  /* Code prints dark-on-light even if the screen palette is dark, so syntax
+     highlighting never becomes white-on-white when backgrounds are stripped. */
+  .prose .highlight,
+  .prose figure.highlight {
+    background: #f6f8f8 !important;
+    color: #111111 !important;
+    border: 1px solid #dddddd !important;
+  }
+
+  .prose .highlight * {
+    color: #111111 !important;
+    background: transparent !important;
+  }
+
+  .prose .highlight .gutter {
+    color: #aaaaaa !important;
+  }
+
+  pre,
+  code {
+    white-space: pre-wrap !important;
+    word-break: break-word;
+  }
+
+  .prose {
+    max-width: none !important;
+  }
+
+  /* Keep whole units on one page. */
+  pre,
+  figure.highlight,
+  blockquote,
+  table,
+  img,
+  figure,
+  .katex-display,
+  .mermaid {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  .mermaid svg,
+  .katex-display {
+    max-width: 100% !important;
+  }
+}
