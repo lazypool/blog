@@ -51,6 +51,61 @@
 <link rel="icon" href="<%- url_for(theme.favicon || '/img/icon.png') %>">
 <link rel="apple-touch-icon" href="<%- url_for(theme.favicon || '/img/icon.png') %>">
 
+<%
+  const jsonLd = (function buildJsonLd() {
+    const authorName = (theme.author && theme.author.name) || config.author || config.title;
+    const siteUrl = config.url ? String(config.url).replace(/\/$/, '') : '';
+    const graph = [];
+    const crumbs = [{ '@type': 'ListItem', position: 1, name: '首页', item: siteUrl }];
+
+    if (page.layout === 'post') {
+      const cats = page.categories ? page.categories.toArray() : [];
+      let position = 2;
+      cats.forEach(function (cat) {
+        crumbs.push({
+          '@type': 'ListItem',
+          position: position,
+          name: cat.name,
+          item: siteUrl + url_for(cat.path)
+        });
+        position += 1;
+      });
+      crumbs.push({ '@type': 'ListItem', position: position, name: page.title || '正文' });
+
+      const article = {
+        '@context': 'https://schema.org',
+        '@type': 'BlogPosting',
+        headline: page.title || '',
+        description: description,
+        author: { '@type': 'Person', name: authorName },
+        datePublished: page.date ? page.date.toISOString() : undefined,
+        dateModified: page.updated ? page.updated.toISOString() : undefined,
+        mainEntityOfPage: { '@type': 'WebPage', '@id': canonical },
+        wordCount: page.content ? tide_words(page.content) : undefined,
+        articleSection: cats.length ? cats.map(function (cat) { return cat.name; }) : undefined,
+        keywords: page.tags ? page.tags.toArray().map(function (tag) { return tag.name; }) : undefined
+      };
+      if (ogImage) article.image = [ogImage];
+      graph.push(article);
+    }
+
+    if (crumbs.length > 1) {
+      graph.push({
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: crumbs
+      });
+    }
+
+    if (!graph.length) return '';
+    const payload = graph.length === 1
+      ? graph[0]
+      : { '@context': 'https://schema.org', '@graph': graph };
+    return JSON.stringify(payload).replace(/</g, '\\u003c');
+  })();
+%>
+<% if (jsonLd) { %><script type="application/ld+json"><%- jsonLd %></script><% } %>
+
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
