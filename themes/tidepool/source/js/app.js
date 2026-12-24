@@ -547,6 +547,12 @@
       } else if (event.key === '/' && !isTyping && search.overlay && search.overlay.hidden) {
         event.preventDefault();
         openSearch();
+      } else if (event.key === 'ArrowRight' && lightbox && !lightbox.hidden) {
+        event.preventDefault();
+        stepLightbox(1);
+      } else if (event.key === 'ArrowLeft' && lightbox && !lightbox.hidden) {
+        event.preventDefault();
+        stepLightbox(-1);
       } else if (event.key === 'Escape') {
         closeSearch();
         closeMenu();
@@ -1539,18 +1545,53 @@
 
   let lightbox = null;
   let lightboxImage = null;
+  let lightboxCounter = null;
+  let lightboxImages = [];
+  let lightboxIndex = -1;
 
   function ensureLightbox() {
     if (lightbox) return;
     lightbox = document.createElement('div');
     lightbox.className = 'lightbox';
     lightbox.hidden = true;
-    lightbox.innerHTML = `<button class="lightbox-close" type="button" aria-label="关闭">${ICONS.close}</button><img alt="">`;
+    lightbox.innerHTML = `<button class="lightbox-close" type="button" aria-label="关闭">${ICONS.close}</button><img alt=""><span class="lightbox-counter" aria-live="polite"></span>`;
     document.body.appendChild(lightbox);
     lightboxImage = $('img', lightbox);
+    lightboxCounter = $('.lightbox-counter', lightbox);
     lightbox.addEventListener('click', (event) => {
       if (event.target === lightbox || event.target.closest('.lightbox-close')) closeLightbox();
     });
+  }
+
+  // The zoomable set is recomputed from the live article on every open so
+  // deferred / lazily appended images are included and numbered correctly.
+  function currentLightboxImages() {
+    return $$('[data-article] img').filter((image) => !image.closest('.heading-anchor'));
+  }
+
+  function openLightbox(index) {
+    if (!lightbox || !lightboxImages.length) return;
+    lightboxIndex = ((index % lightboxImages.length) + lightboxImages.length) % lightboxImages.length;
+    showLightboxImage();
+  }
+
+  function showLightboxImage() {
+    const image = lightboxImages[lightboxIndex];
+    lightboxImage.src = image.currentSrc || image.src;
+    lightboxImage.alt = image.alt || '';
+    if (lightboxCounter) {
+      lightboxCounter.textContent = lightboxImages.length > 1
+        ? `${lightboxIndex + 1} / ${lightboxImages.length}`
+        : '';
+    }
+    lightbox.hidden = false;
+    setLocked(true);
+  }
+
+  function stepLightbox(delta) {
+    if (!lightbox || lightbox.hidden || lightboxImages.length < 2) return;
+    lightboxIndex = (lightboxIndex + delta + lightboxImages.length) % lightboxImages.length;
+    showLightboxImage();
   }
 
   function initImages(scope) {
@@ -1563,10 +1604,9 @@
 
       image.onclick = (event) => {
         event.preventDefault();
-        lightboxImage.src = image.currentSrc || image.src;
-        lightboxImage.alt = image.alt || '';
-        lightbox.hidden = false;
-        setLocked(true);
+        lightboxImages = currentLightboxImages();
+        const index = lightboxImages.indexOf(image);
+        openLightbox(index >= 0 ? index : 0);
       };
     });
   }
@@ -1575,6 +1615,9 @@
     if (!lightbox || lightbox.hidden) return;
     lightbox.hidden = true;
     lightboxImage.removeAttribute('src');
+    if (lightboxCounter) lightboxCounter.textContent = '';
+    lightboxImages = [];
+    lightboxIndex = -1;
     setLocked(false);
   }
 

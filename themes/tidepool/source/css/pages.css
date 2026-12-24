@@ -1089,6 +1089,20 @@ html.dark .hero-stat {
   background: oklch(1 0 0 / 0.22);
 }
 
+.lightbox-counter {
+  position: absolute;
+  bottom: 1.4rem;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.35rem 0.85rem;
+  border-radius: 999px;
+  background: oklch(1 0 0 / 0.12);
+  color: oklch(0.98 0 0);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
 /* -- responsive pages ---------------------------------------------------- */
 
 @media (max-width: 1080px) {
