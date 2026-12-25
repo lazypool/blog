@@ -38,6 +38,23 @@
 
   const escapeRegExp = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+  const CJK_RE = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/;
+
+  // A CJK query token need not appear verbatim: it also matches as an ordered
+  // subsequence of characters, so 「前缀缓存」 still finds a post whose prose
+  // splits those words across a phrase. Latin tokens stay exact substrings.
+  function containsToken(text, token) {
+    if (text.includes(token)) return true;
+    if (!CJK_RE.test(token)) return false;
+    const chars = Array.from(token);
+    let cursor = -1;
+    for (const ch of chars) {
+      cursor = text.indexOf(ch, cursor + 1);
+      if (cursor === -1) return false;
+    }
+    return true;
+  }
+
   const clampi = (value, min, max) => Math.min(max, Math.max(min, value));
 
   function setLocked(locked) {
@@ -462,7 +479,7 @@
           const title = post.title.toLowerCase();
           let score = 0;
           for (const token of tokens) {
-            if (!post.search.includes(token)) return null;
+            if (!containsToken(post.search, token)) return null;
             if (title.includes(token)) score += 80;
             if (post.tags.some((tag) => tag.toLowerCase().includes(token))) score += 30;
             if (post.categories.some((category) => category.toLowerCase().includes(token))) score += 24;
