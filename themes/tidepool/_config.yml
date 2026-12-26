@@ -62,6 +62,10 @@ progressive:
   min: 12
   post_min: 16000
 
+# 站点地图与爬虫声明（生成 sitemap.xml / robots.txt）
+sitemap:
+  enable: true
+
 features:
   swup: true
   preload: true
