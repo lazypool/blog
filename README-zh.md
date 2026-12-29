@@ -30,7 +30,7 @@
 - **文章体验**：悬浮歌词式目录、阅读进度、标题锚点、代码复制、图片灯箱、上一篇 / 下一篇。
 - **本地搜索**：构建时生成 `search.json`，支持 `Ctrl/⌘ + K` 或 `/` 唤起命令面板。
 - **无限滚动**：首页、分类、标签文章列表分批加载，不再分页。
-- **数学公式**：KaTeX 渲染，适配移动端与带 `\tag` 公式的横向滚动。
+- **数学公式**：KaTeX 渲染，可选 CuteNote 手写体公式字体（`math.font`），适配移动端与带 `\tag` 公式的横向滚动。
 - **响应式**：移动端隐藏侧栏、压缩首页信息，保留完整阅读体验。
 - **关于页**：展示个人资料、写作分类和 GitHub contribution 热力图。
 
@@ -43,7 +43,7 @@
 - **交互**：原生 JavaScript、Swup 4
 - **数学**：KaTeX
 - **搜索**：本地 JSON 索引 + 客户端搜索
-- **字体**：LXGW WenKai、JetBrains Mono
+- **字体**：LXGW WenKai、JetBrains Mono、CuteNote（可选公式字体）
 - **Node.js**：>= 22
 
 ## 快速开始
@@ -111,6 +111,7 @@ Pages 等静态托管服务。
 - 导航菜单、作者信息、社交链接
 - 首页 Hero、相册数量占位
 - 搜索、目录、阅读进度、代码复制、图片灯箱等功能开关
+- 公式字体：`math.font`（`katex` 或 `cutenote`）
 - 默认配色：`tide`、`abyss`、`coral`、`kelp`
 
 颜色 token 统一在 `themes/tidepool/source/css/tokens.css` 中维护。颜色和视觉修改必须通过
@@ -193,6 +194,7 @@ Pages 等静态托管服务。
 - [Hexo](https://hexo.io/)：静态站点生成
 - [Swup](https://swup.js.org/)：无刷新页面导航
 - [KaTeX](https://katex.org/)：数学公式渲染
+- [CuteNote](https://github.com/EmteeWhy/CuteNote)：可选的手写体数学公式字体
 - [LXGW WenKai](https://github.com/lxgw/LxgwWenKai)：正文字体
 - [JetBrains Mono](https://www.jetbrains.com/lp/mono/)：代码字体
 - [Shields.io](https://shields.io/)：README badges

@@ -82,6 +82,8 @@ features:
 math:
   enable: true
   engine: katex
+  # 默认公式字体：katex（经典）| cutenote（手写体 CuteNote）
+  font: katex
 
 mermaid:
   enable: true

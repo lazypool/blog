@@ -2,6 +2,22 @@
    Tidepool · article typography, code, math, media
    ========================================================================== */
 
+@font-face {
+  font-family: "CuteNote";
+  src: url("../fonts/cutenote/CuteNote-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "CuteNote";
+  src: url("../fonts/cutenote/CuteNote-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 .prose {
   width: 100%;
   max-width: var(--prose-width);
@@ -447,6 +463,26 @@
 
 .prose .katex {
   font-size: 1.06em;
+}
+
+html[data-math-font="cutenote"] .prose .katex-mathml {
+  position: static;
+  clip: auto;
+  width: auto;
+  height: auto;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+}
+
+html[data-math-font="cutenote"] .prose .katex-html {
+  display: none;
+}
+
+html[data-math-font="cutenote"] .prose .katex-mathml math {
+  font-family: "CuteNote", math;
+  font-size: 1.12em;
+  line-height: 1.4;
 }
 
 .prose .katex-display {

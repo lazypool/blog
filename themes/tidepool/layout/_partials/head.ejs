@@ -21,6 +21,7 @@
     : '';
   const canonical = `${config.url.replace(/\/$/, '')}${url_for(page.path || '/')}`;
   const themeDefault = (theme.palette && theme.palette.default) || 'tide';
+  const themeMathFont = (theme.math && theme.math.font) === 'cutenote' ? 'cutenote' : 'katex';
 %>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -140,5 +141,6 @@
     root.dataset.theme = dark ? 'dark' : 'light';
     root.style.colorScheme = dark ? 'dark' : 'light';
     root.dataset.palette = localStorage.getItem('tide-palette') || '<%= themeDefault %>';
+    root.dataset.mathFont = '<%= themeMathFont %>';
   })();
 </script>

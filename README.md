@@ -32,7 +32,7 @@ and its related assets have been removed.
 - **Reading experience**: floating lyrics-style table of contents, reading progress, heading anchors, code copy, image lightbox and post navigation.
 - **Local search**: a `search.json` index built at generation time; open the command palette with `Ctrl/⌘ + K` or `/`.
 - **Infinite lists**: the home, category and tag post lists load in batches instead of using pagination.
-- **Math**: KaTeX rendering, mobile-friendly display math and horizontal scrolling for tagged equations.
+- **Math**: KaTeX rendering with optional handwritten CuteNote font (`math.font`), mobile-friendly display math and horizontal scrolling for tagged equations.
 - **Responsive**: the sidebar is hidden on mobile and the home hero is condensed for smaller screens.
 - **About page**: author profile, writing categories and a GitHub contribution heatmap.
 
@@ -45,7 +45,7 @@ and its related assets have been removed.
 - **Interactions**: Vanilla JavaScript, Swup 4
 - **Math**: KaTeX
 - **Search**: Local JSON index + client-side search
-- **Fonts**: LXGW WenKai, JetBrains Mono
+- **Fonts**: LXGW WenKai, JetBrains Mono, CuteNote (optional math font)
 - **Node.js**: >= 22
 
 ## Getting Started
@@ -115,6 +115,7 @@ Theme options live in `_config.tidepool.yml`:
 - Home hero and album-count placeholder
 - Feature switches for search, TOC, reading progress, code copy and image lightbox
 - Default palettes: `tide`, `abyss`, `coral`, `kelp`
+- Math font: `math.font` (`katex` or `cutenote`)
 
 Color tokens are maintained in `themes/tidepool/source/css/tokens.css`. Color and visual changes
 must go through `themes/tidepool/`; do not add root-level `css/` or `js/`, and do not put CSS/JS in
@@ -209,6 +210,7 @@ Post covers are generated from post titles via DiceBear and are separate from th
 - [Hexo](https://hexo.io/) for static site generation
 - [Swup](https://swup.js.org/) for seamless page navigation
 - [KaTeX](https://katex.org/) for math rendering
+- [CuteNote](https://github.com/EmteeWhy/CuteNote) for the optional handwritten math font
 - [LXGW WenKai](https://github.com/lxgw/LxgwWenKai) for the body font
 - [JetBrains Mono](https://www.jetbrains.com/lp/mono/) for the code font
 - [Shields.io](https://shields.io/) for README badges

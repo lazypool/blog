@@ -101,6 +101,8 @@ features:
 math:
   enable: true
   engine: katex
+  # 公式字体：katex（经典）| cutenote（手写体 CuteNote）
+  font: cutenote
 
 # 流程图 / 图表（Mermaid 客户端渲染，正文中用 ```mermaid 代码块书写）
 mermaid:
