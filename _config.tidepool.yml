@@ -12,7 +12,7 @@ menu:
 # 作者信息（首页侧栏 / 关于页 / 页脚）
 author:
   name: LazyPool
-  avatar: /img/avatar.png
+  avatar: https://q1.qlogo.cn/g?b=qq&nk=3416382833&s=640
   bio: 一只可爱的，毛茸茸的大海龙。
   links:
     - name: GitHub
